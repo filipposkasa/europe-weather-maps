@@ -112,6 +112,3 @@ def write_icon_eu_manifest(
                 logger.info("Updated ICON-EU manifest: %s", manifest_path)
         finally:
             fcntl.flock(lock_fh.fileno(), fcntl.LOCK_UN)
-
-
-write_ukmo_manifest = write_icon_eu_manifest

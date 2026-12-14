@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Declarative Map Product Registry for the Europe Synoptic Gallery (54 Series).
+Map product registry for the Europe gallery (NOAA AIGFS/HGEFS and ECMWF AIFS/AIFS-ENS).
 Maps every slug to its NH source keys, projected dependencies, view scope, cadence, and renderer.
 """
 

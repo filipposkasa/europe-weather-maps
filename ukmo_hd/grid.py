@@ -87,7 +87,7 @@ FIG_W_IN = 8.00
 FIG_H_IN = 7.25
 FIG_DPI = 200  # 1600 x 1450 px (LCC views); euro_atlantic -> 1600 x 1180 px
 
-# Verbatim North Polar Stereographic template parameters (`euro_atlantic`, 1600x1180 px)
+# North Polar Stereographic projection parameters (`euro_atlantic`, 1600x1180 px)
 PS_MAP_W = 768.0
 PS_Y_BOTTOM = 6.0
 PS_Y_TOP = 470.0
@@ -598,7 +598,7 @@ class NorthGreeceLCCProjector(BaseUkmoProjector):
 
 
 class EuroAtlanticPSProjector(BaseUkmoProjector):
-    """Wide North Polar Stereographic centered at 6E (`euro_atlantic`, 1600x1180 px, 5 hPa MSLP) — verbatim template."""
+    """Wide North Polar Stereographic centered at 6E (`euro_atlantic`, 1600x1180 px, 5 hPa MSLP)."""
 
     view_name = "euro_atlantic"
     domain_badge = "EURO-ATLANTIC"

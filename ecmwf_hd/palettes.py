@@ -8,12 +8,8 @@ import matplotlib.colors as mcolors
 import numpy as np
 
 # ---------------------------------------------------------------------------
-# All 51 ECMWF IFS 0.1 deg HD Map Slugs (50 forecast + static model topography)
-# Scientifically vetted against ECMWF Open Data availability:
-#   - Replaced `mlcape` -> `mucape` (ECMWF Open Data provides MUCAPE, not MLCAPE)
-#   - Replaced `gust6h_max` -> `gust10m` (native 1h/3h/6h max gust windows)
-#   - Omitted 5 UKMO-only parameters absent from ECMWF Open Data:
-#     `mlcin`, `convective_cloud`, `cloud_below_1000ft`, `fog`, `visibility`
+# All 51 ECMWF IFS 0.1 deg map slugs (50 forecast + static topography).
+# Uses `mucape` and native 1h/3h/6h `gust10m` from ECMWF Open Data.
 # ---------------------------------------------------------------------------
 ALL_SLUGS: list[str] = [
     "z500_mslp", "z850_mslp", "z925",

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-All 51 Map Renderers & Declarative Renderer Registry
+Map renderers and slug registry (51 parameters)
 for the ECMWF IFS 0.1 deg HD Gallery.
 """
 
@@ -1818,7 +1818,7 @@ def render_precip_24h(
 
 
 # ---------------------------------------------------------------------------
-# Declarative Renderer Registry (All 50 Forecast Slugs; topography is static)
+# Renderer registry (50 forecast slugs; topography is static)
 # ---------------------------------------------------------------------------
 RegistryFn = Callable[
     [BaseEcmwfProjector, MapTemplateCache, dict[str, np.ndarray], dt.datetime, dt.datetime, int, Path, str, StreamCache | None],

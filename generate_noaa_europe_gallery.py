@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 """
-Automated 3-View 19-Map Europe Synoptic Gallery Generator — NOAA AIGFS & HGEFS
-------------------------------------------------------------------------------
-Sources (NOAA NCEP NOMADS, 0.25 deg, U.S. Public Domain, $0.00 cost):
-  - NOAA AIGFS (Main Run, 9 maps): f000..f384 (16 days, 6-hourly)
-  - NOAA HGEFS (62-member Ensemble Mean & Spread, 10 maps): f000..f240 (10 days, 6-hourly)
+NOAA AIGFS & HGEFS Europe gallery generator.
 
-Produces 3 views (`europe_zoom`, `euro_atlantic`, `greece_zoom`) from a single NOMADS download per step.
+Fetches 0.25 deg GRIB2 fields from NOAA NCEP NOMADS (U.S. Public Domain):
+  - NOAA AIGFS (deterministic, 9 maps): f000..f384 (16 days, 6-hourly)
+  - NOAA HGEFS (62-member hybrid ensemble mean & spread, 10 maps): f000..f240 (10 days, 6-hourly)
+
+Renders `europe_zoom`, `euro_atlantic` and `greece_zoom` from one NOMADS download per step.
 """
 
 import argparse

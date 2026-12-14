@@ -1,20 +1,16 @@
 #!/usr/bin/env python3
 """
-Automated 4-View ECMWF IFS 0.1 deg HD Gallery Generator (`00Z`, `06Z`, `12Z`, `18Z`)
-------------------------------------------------------------------------------------
-Source: ECMWF Open Data IFS HRES 0.1 deg (`ifs/0p1/oper`, CC BY 4.0, $0.00 cost)
-Horizons & Schedules (native ECMWF Open Data cadence across all 4 views):
-  - `00Z` & `12Z`: 0h..120h every 3h (41 steps) + 126h..360h every 6h (40 steps) = 81 steps
-  - `06Z` & `18Z`: 0h..120h every 3h (41 steps) + 126h..144h every 6h (4 steps)  = 45 steps
-  - Plus static model topography (`topography`, `0.1 deg` orography)
-  - 51 total parameters (50 forecast + topography): full scientific parity with UKMO HD
-    where physically supported by ECMWF Open Data (omitting 5 UKMO-only parameters and
-    adapting MUCAPE, 1h/3h/6h gusts, interval-mean solar, hydrostatic VV, 2 m screen).
+ECMWF IFS HRES 0.1 deg gallery generator (`00Z`, `06Z`, `12Z`, `18Z`).
 
-Bandwidth & RAM Optimization:
-  - Coalesced HTTP byte-range GRIB2 fetching across 3 ECMWF mirrors (`GCS`, `ECMWF`, `AWS S3`).
-  - Decodes strictly the widest required 0.1 deg subgrid (`ea`, `eu`, or `gr`) and slices
-    narrower subgrids in RAM with zero duplicate `.npz` caches.
+Source: ECMWF Open Data IFS HRES 0.1 deg (`ifs/0p1/oper`, CC BY 4.0).
+Horizons across `europe_zoom`, `euro_atlantic`, `greece_zoom` and `north_greece_zoom`:
+  - `00Z` & `12Z`: 3h steps 0-120h (41 steps) + 6h steps 126-360h (40 steps) = 81 steps
+  - `06Z` & `18Z`: 3h steps 0-120h (41 steps) + 6h steps 126-144h (4 steps)  = 45 steps
+  - 51 parameters: 50 forecast maps (including `mucape`, 1h/3h/6h `gust10m`, interval-mean
+    solar, hydrostatic vertical velocity) plus static 0.1 deg model `topography`.
+
+Uses coalesced HTTP byte-range GRIB2 reads across GCS, `data.ecmwf.int` and AWS S3 mirrors,
+decoding only the widest requested subgrid (`ea`, `eu` or `gr`) and slicing smaller views in RAM.
 """
 
 import argparse

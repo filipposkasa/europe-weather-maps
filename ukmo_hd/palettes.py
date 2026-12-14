@@ -8,7 +8,7 @@ import matplotlib.colors as mcolors
 import numpy as np
 
 # ---------------------------------------------------------------------------
-# All 56 UKMO HD Map Slugs (45 core + 11 zero-cost derived)
+# All 56 UKMO map slugs (45 core + 11 derived)
 # ---------------------------------------------------------------------------
 ALL_SLUGS: list[str] = [
     "z500_mslp", "z850_mslp", "z925",
@@ -22,7 +22,7 @@ ALL_SLUGS: list[str] = [
     "cloud_below_1000ft", "fog", "visibility",
     "mlcin", "vv850", "vv700", "vv500",
     "snow_depth", "solar", "accum_precip", "precip_24h",
-    # 11 zero-cost derived diagnostic maps
+    # 11 derived diagnostic maps
     "tw2m", "td2m", "rh2m",
     "lapse_700_500", "lapse_850_500",
     "shear_0_1km", "shear_0_3km",

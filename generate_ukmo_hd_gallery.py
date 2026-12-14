@@ -1,24 +1,21 @@
 #!/usr/bin/env python3
 """
-Automated 4-View UKMO Global 10 km HD Gallery Generator (`00Z` & `12Z` ONLY)
----------------------------------------------------------------------------------
-Source: Met Office Unified Model Global Deterministic 10 km (`gl_det`, AWS S3 `eu-west-2`)
-License: British Crown copyright, the Met Office, CC BY-SA 4.0 ($0.00 cost)
+UKMO Global 10 km gallery generator (`00Z` & `12Z`).
 
-Schedules & Views (ALL 4 views render the full 56-map UKMO HD parameter suite: 55 forecast maps + static model topography):
-  1. `europe_zoom` (1600x1450 px, 2 hPa MSLP, 56 maps):
-     - Every 3h from 0h to 72h, every 6h from 78h to 144h (37 steps + static model topography)
-  2. `euro_atlantic` (1600x1180 px, 5 hPa MSLP Polar Stereographic verbatim template, 56 maps):
-     - Every 3h from 0h to 72h, every 6h from 78h to 144h (37 steps + static model topography)
-  3. `greece_zoom` & `north_greece_zoom` (1600x1450 px, 1 hPa MSLP, 56 maps, 1:10m vectors):
-     - Every 1h from 0h to 48h, every 3h from 51h to 96h, every 6h from 102h to 120h (69 steps + static model topography)
+Source: Met Office Unified Model Global Deterministic 10 km (`gl_det`, AWS S3 `eu-west-2`),
+British Crown copyright, the Met Office (CC BY-SA 4.0).
 
-Bandwidth & Speed Optimization:
-  - HTTP byte-range chunk reading on HDF5-backed NetCDF4 files (downloading only
-    the widest required `[128 x 128]` chunks and slicing Europe & Greece in RAM).
-  - Thread-local HTTP session pooling, O(1) incremental precipitation accumulation,
-    cached 4-level streamlines with PolyCollection darts, spawn multiprocessing,
-    and atomic PNG-8 / PNG / WebP image output.
+Views & schedules (all 4 views render 56 maps: 55 forecast parameters + static topography):
+  1. `europe_zoom` (1600x1450 px, 2 hPa MSLP):
+     3h steps 0-72h, 6h steps 78-144h (37 steps)
+  2. `euro_atlantic` (1600x1180 px, 5 hPa MSLP, North Polar Stereographic):
+     3h steps 0-72h, 6h steps 78-144h (37 steps)
+  3. `greece_zoom` & `north_greece_zoom` (1600x1450 px, 1 hPa MSLP, 1:10m vectors):
+     1h steps 0-48h, 3h steps 51-96h, 6h steps 102-120h (69 steps)
+
+Reads only the `[128 x 128]` HDF5/NetCDF4 chunks covering Europe and Greece via HTTP
+byte ranges, with incremental precipitation accumulation, cached streamlines and atomic
+PNG-8 / PNG / WebP output.
 """
 
 import argparse
@@ -1150,7 +1147,7 @@ def _slice_eu_to_gr(arr: np.ndarray) -> np.ndarray:
 
 
 # ---------------------------------------------------------------------------
-# Cache-Deduplicated Orography, Gust, Prev-Step & O(1) Precip Accumulator
+# Cached orography, gusts, previous-step fields and incremental precip accumulator
 # ---------------------------------------------------------------------------
 def fetch_orography_subgrid(session: requests.Session, ymd: str, cyc: str, subgrid: str, cache_dir: Path) -> np.ndarray:
     cache_dir.mkdir(parents=True, exist_ok=True)
@@ -1273,7 +1270,7 @@ def get_gust6h_max_kmh(
 
 class PrecipAccumulator:
     """
-    O(1)-per-step incremental precipitation accumulator over contiguous UKMO
+    Incremental precipitation accumulator over contiguous UKMO
     `PT01H` (`1..54h`) and `PT03H` (`57..144h`) buckets with rolling 24h RAM window.
     """
 

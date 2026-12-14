@@ -39,8 +39,8 @@ Notes:
 | `td2m` | `ifs-hd`, `ukmo`, `icon-eu` | `°C` | Screen-level dewpoint temperature (Magnus formula, Alduchov & Eskridge 1996 coefficients). |
 | `rh2m` | `ifs-hd`, `ukmo`, `icon-eu` | `%` | Screen-level relative humidity with `70%` and `90%` contours. |
 | `theta_e850` | `ifs-hd`, `ukmo`, `icon-eu` | `°C` | 850 hPa equivalent potential temperature (Bolton 1980, Eqs. 24 and 39), combining sensible and latent heat to trace air masses and fronts. |
-| `freezing_level` | `ifs-hd`, `ukmo`, `icon-eu` | `m ASL` | Top-down `0 °C` isotherm altitude across 400-1000 hPa (uses the screen-level node where 1000 hPa is above ground, and a virtual sea-level node where subsurface). |
-| `wet_bulb_zero` | `ifs-hd`, `ukmo`, `icon-eu` | `m ASL` | Altitude where `Tw = 0 °C` using constant mixing ratio below terrain, bounded by `0 <= WBZ <= freezing_level`; a tighter indicator of snow level in dry air. |
+| `freezing_level` | `ifs-hd`, `ukmo`, `icon-eu` | `m ASL` | Top-down `0 °C` isotherm height across 400-1000 hPa (anchored at screen level where 1000 hPa sits above ground, and extrapolated to sea level where it lies below terrain). |
+| `wet_bulb_zero` | `ifs-hd`, `ukmo`, `icon-eu` | `m ASL` | Height where wet-bulb temperature reaches `0 °C` (assuming constant mixing ratio below terrain, bounded by `0 <= WBZ <= freezing_level`); tracks the snow level better than freezing level in dry air. |
 
 ## Stratosphere
 
@@ -118,7 +118,7 @@ Snowfall fields are reported as Snowfall Water Equivalent (`SWE`), where `1 mm S
 | `vort700` | `ifs-hd`, `ukmo`, `icon-eu` | `10⁻⁵ s⁻¹` | 700 hPa spherical relative vorticity `ζ` with streamlines. |
 | `vort500` | `ifs-hd`, `ukmo`, `icon-eu` | `10⁻⁵ s⁻¹` | 500 hPa spherical relative vorticity `ζ` with streamlines. |
 | `tadv_850` | `ifs-hd`, `ukmo`, `icon-eu` | `K/h` | Horizontal 850 hPa temperature advection `-V · ∇T` (positive = warm advection, negative = cold advection). |
-| `pva_500` | `ifs-hd`, `ukmo`, `icon-eu` | `10⁻⁹ s⁻²` | Synoptically smoothed 500 hPa absolute vorticity advection `-V · ∇(ζ + f)` (positive = PVA / QG ascent forcing, negative = NVA / subsidence forcing). |
+| `pva_500` | `ifs-hd`, `ukmo`, `icon-eu` | `10⁻⁹ s⁻²` | Smoothed 500 hPa absolute vorticity advection `-V · ∇(ζ + f)` (positive = PVA / synoptic ascent forcing, negative = NVA / subsidence forcing). |
 | `vv850` | `ifs-hd`, `ukmo`, `icon-eu` | `cm/s` | 850 hPa geometric vertical velocity `w` (`+` upward motion, `-` subsidence; native in `ukmo`, derived hydrostatically from `ω` as `-ω*Rd*Tv/(p*g)` in `ifs-hd` and `icon-eu`). |
 | `vv700` | `ifs-hd`, `ukmo`, `icon-eu` | `cm/s` | 700 hPa geometric vertical velocity `w` (`+` upward motion, `-` subsidence). |
 | `vv500` | `ifs-hd`, `ukmo`, `icon-eu` | `cm/s` | 500 hPa geometric vertical velocity `w` (`+` upward motion, `-` subsidence). |

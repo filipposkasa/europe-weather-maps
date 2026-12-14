@@ -1,21 +1,17 @@
 #!/usr/bin/env python3
 """
-Automated 3-View DWD ICON-EU (~6.5 km) Gallery Generator (`00Z`, `06Z`, `12Z`, `18Z`)
-------------------------------------------------------------------------------------
-Source: DWD Open Data ICON-EU (`v1/m/icon-eu/p`, CC BY 4.0, $0.00 cost)
-Horizons & Schedules (uniform across ALL 4 daily cycles and ALL 3 views):
-  - `00Z`, `06Z`, `12Z`, `18Z`: 0h..48h every 1h (49 steps) + 51h..120h every 3h (24 steps) = 73 steps
-  - Plus static model topography (`topography`, `~6.5 km` native icosahedral mesh)
-  - 52 total parameters (51 forecast + topography): full scientific parity with UKMO HD
-    where physically supported by ICON-EU Open Data (omitting 4 UKMO-only parameters and
-    adapting lowest-50 hPa MLCAPE/MLCIN, 2 m screen height, 1h/3h interval-mean solar,
-    6h rolling max from hourly VMAX_10M, 10 m-anchored 14-level shear, and RH-derived VV).
+DWD ICON-EU (~6.5 km) gallery generator (`00Z`, `06Z`, `12Z`, `18Z`).
 
-Bandwidth & RAM Optimization:
-  - Remaps native 768,608-cell icosahedral unstructured mesh once per field via precomputed
-    Delaunay conformal barycentric weights (strictly `eu` when both `eu` & `gr` are enabled,
-    slicing `gr` in RAM cleanly).
-  - Decodes uncompressed `.grib2` directly in memory via `pygrib.fromstring`.
+Source: DWD Open Data ICON-EU (`v1/m/icon-eu/p`, CC BY 4.0).
+Horizons across `europe_zoom`, `greece_zoom` and `north_greece_zoom`:
+  - `00Z`, `06Z`, `12Z`, `18Z`: 1h steps 0-48h (49 steps) + 3h steps 51-120h (24 steps) = 73 steps
+  - 52 parameters: 51 forecast maps (lowest-50 hPa `mlcape`/`mlcin`, 2 m screen height,
+    1h/3h interval-mean solar, 6h rolling max from hourly `VMAX_10M`, 10 m-anchored wind shear,
+    hydrostatic vertical velocity) plus static model `topography`.
+
+Native 768,608-cell icosahedral GRIB2 fields are decoded in memory (`pygrib.fromstring`) and
+remapped to a regular 0.0625 deg grid using precomputed Delaunay barycentric weights, slicing
+`gr` from `eu` in RAM when both views are enabled.
 """
 
 import argparse

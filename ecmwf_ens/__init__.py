@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 Standalone ECMWF IFS-ENS (51-member, 0.25 deg) Europe & Greece ensemble map package.
-Shares canonical map geometry, projections, color ramps, chrome, and renderers with `europe_maps` (`aifs-ens`).
+Uses the same projections, color scales and layout as `europe_maps` (`aifs-ens`).
 """
 
 from .palettes import (

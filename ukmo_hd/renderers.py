@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-All 56 Map Renderers (45 Core + 11 Zero-Cost Derived) & Declarative Renderer Registry
+Map renderers and slug registry (56 parameters)
 for the UKMO Global 10 km HD Gallery.
 """
 
@@ -1896,7 +1896,7 @@ def render_precip_24h(
 
 
 # ---------------------------------------------------------------------------
-# Declarative Renderer Registry (All 55 Forecast Slugs; topography is static)
+# Renderer registry (55 forecast slugs; topography is static)
 # ---------------------------------------------------------------------------
 RegistryFn = Callable[
     [BaseUkmoProjector, MapTemplateCache, dict[str, np.ndarray], dt.datetime, dt.datetime, int, Path, str, StreamCache | None],

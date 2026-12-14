@@ -8,7 +8,7 @@ import matplotlib.colors as mcolors
 import numpy as np
 
 # ---------------------------------------------------------------------------
-# All 52 ICON-EU HD Map Slugs (56 UKMO minus 4 UKMO-only: convective_cloud, cloud_below_1000ft, fog, visibility)
+# All 52 ICON-EU map slugs (51 forecast + static topography)
 # ---------------------------------------------------------------------------
 ALL_SLUGS: list[str] = [
     "z500_mslp", "z850_mslp", "z925",
@@ -279,7 +279,6 @@ ICON_EU_FOOTER_TPL = (
     "Data: Deutscher Wetterdienst (DWD) ICON-EU "
     "(~6.5 km, Open Data, CC BY 4.0) · Run: {run_txt}"
 )
-UKMO_FOOTER_TPL = ICON_EU_FOOTER_TPL
 
 # ---------------------------------------------------------------------------
 # Significant Place Labels: (name, lon, lat, dx_offset_km, dy_offset_km, ha, is_hub)

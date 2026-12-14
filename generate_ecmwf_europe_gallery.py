@@ -1,15 +1,15 @@
 #!/usr/bin/env python3
 """
-Automated Europe & Arctic Polar Synoptic Gallery Generator — ECMWF AIFS Single v2 & AIFS-ENS v2
--------------------------------------------------------------------------------------------------
-Sources (ECMWF Open Data via GCS / data.ecmwf.int / AWS S3 byte-range mirrors, CC BY 4.0, $0.00 cost):
-  - ECMWF AIFS Single v2 (Main Run, 16 maps): 0h..360h (15 days, 0.25 deg, 6-hourly)
-  - ECMWF AIFS-ENS v2 (51-member Ensemble, 19 maps): 0h..360h (15 days, 0.25 deg, 6-hourly / 12-hourly probs)
-      * `-ep.grib2` stream (240h + 360h: Mean, Spread, Anomalies, Frost/Wind/24h Precip Probabilities)
-      * `-cf/-pf` streaming byte-range `tp` & `sf` across 51 members for 6h / 24h / Total Rain & Snowfall SWE
+ECMWF AIFS Single v2 & AIFS-ENS v2 Europe and polar vortex gallery generator.
 
-Produces 3 regional views (`europe_zoom`, `euro_atlantic`, `greece_zoom`) plus the dedicated
-circular `arctic_polar` (20N-90N) disc for `polar_vortex_10hpa`.
+Fetches 0.25 deg GRIB2 fields from ECMWF Open Data (GCS / data.ecmwf.int / AWS S3, CC BY 4.0):
+  - ECMWF AIFS Single v2 (deterministic, 16 maps): 0h..360h (6-hourly)
+  - ECMWF AIFS-ENS v2 (51-member AI ensemble, 19 maps): 0h..360h (6-hourly / 12-hourly probs)
+      * `-ep.grib2` stream: mean, spread, ERA5 anomalies, frost/wind/24h precip probabilities
+      * `-cf/-pf` member-by-member byte-range `tp` & `sf` across all 51 members
+
+Renders `europe_zoom`, `euro_atlantic`, `greece_zoom` and the circular `arctic_polar`
+(20N-90N) disc for `polar_vortex_10hpa`.
 """
 
 import argparse

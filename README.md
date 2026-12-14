@@ -1,6 +1,6 @@
 # europe-weather-maps
 
-Scripts that pull open forecast fields from physics-based NWP, AI, and ensemble weather models over HTTP byte-range requests and direct downloads, then render synoptic and regional maps for Europe, the Euro-Atlantic sector, Greece and the northern hemisphere polar cap.
+Scripts that pull open forecast fields from numerical (NWP), AI and ensemble weather models over HTTP byte-range requests and direct downloads, then render synoptic and regional maps for Europe, the Euro-Atlantic sector, Greece and the northern hemisphere polar cap.
 
 <table>
   <tr>
@@ -37,22 +37,21 @@ Developed for the model-maps section of [Meteokav.gr](https://meteokav.gr), a we
 
 - **NOAA AIGFS & HGEFS** (`generate_noaa_europe_gallery.py`): 0.25 deg GRIB2 fields from NOAA NOMADS. AIGFS AI deterministic (0-384 h) and HGEFS 62-member hybrid ensemble mean/spread (0-240 h) over `europe_zoom`, `euro_atlantic` and `greece_zoom`.
 - **ECMWF AIFS Single v2 & AIFS-ENS v2** (`generate_ecmwf_europe_gallery.py`): 0.25 deg GRIB2 fields from ECMWF Open Data. AI deterministic (0-360 h) and 51-member AI ensemble probabilities, mean, spread and anomalies (0-360 h), plus the northern hemisphere 10 hPa polar vortex (`arctic_polar`).
-- **ECMWF IFS HRES 0.1 deg** (`generate_ecmwf_hd_gallery.py`): physics-based NWP deterministic (0.1 deg GRIB2) across 00/06/12/18Z (0-360 h on 00/12Z; 0-144 h on 06/18Z). 51 parameters over `europe_zoom`, `euro_atlantic`, `greece_zoom` and `north_greece_zoom`.
-- **ECMWF IFS-ENS 0.25 deg** (`generate_ecmwf_ens_gallery.py`): physics-based 51-member NWP ensemble across all 4 cycles (0-360 h on 00/12Z; 0-144 h on 06/18Z), 19 ensemble products over `europe_zoom`, `euro_atlantic` and `greece_zoom`.
-- **UKMO Global 10 km** (`generate_ukmo_hd_gallery.py`): physics-based NWP deterministic (00Z/12Z HDF5/NetCDF4, `0.09375 x 0.140625` deg) from the Met Office AWS S3 bucket. 56 parameters over `europe_zoom`, `euro_atlantic` (0-144 h), `greece_zoom` and `north_greece_zoom` (0-120 h).
-- **DWD ICON-EU ~6.5 km** (`generate_icon_eu_gallery.py`): physics-based regional NWP deterministic across 00/06/12/18Z from DWD Open Data (0-120 h: 1 h to 48 h, 3 h to 120 h). 52 parameters over `europe_zoom`, `greece_zoom` and `north_greece_zoom`.
+- **ECMWF IFS HRES 0.1 deg** (`generate_ecmwf_hd_gallery.py`): deterministic NWP (0.1 deg GRIB2) across 00/06/12/18Z (0-360 h on 00/12Z; 0-144 h on 06/18Z). 51 parameters over `europe_zoom`, `euro_atlantic`, `greece_zoom` and `north_greece_zoom`.
+- **ECMWF IFS-ENS 0.25 deg** (`generate_ecmwf_ens_gallery.py`): 51-member NWP ensemble across all 4 cycles (0-360 h on 00/12Z; 0-144 h on 06/18Z), 19 ensemble products over `europe_zoom`, `euro_atlantic` and `greece_zoom`.
+- **UKMO Global 10 km** (`generate_ukmo_hd_gallery.py`): deterministic NWP (00Z/12Z HDF5/NetCDF4, `0.09375 x 0.140625` deg) from the Met Office AWS S3 bucket. 56 parameters over `europe_zoom`, `euro_atlantic` (0-144 h), `greece_zoom` and `north_greece_zoom` (0-120 h).
+- **DWD ICON-EU ~6.5 km** (`generate_icon_eu_gallery.py`): regional NWP across 00/06/12/18Z from DWD Open Data (0-120 h: 1 h to 48 h, 3 h to 120 h). 52 parameters over `europe_zoom`, `greece_zoom` and `north_greece_zoom`.
 
 All 87 map slugs, units and definitions are listed in [PARAMETERS.md](PARAMETERS.md).
 
-## Technical highlights
+## Implementation notes
 
-- **Range-sliced HDF5 (UKMO).** The Met Office NetCDF4/HDF5 files are read over HTTP byte ranges. Only the `128 x 128` chunks that cover the Europe and Greece subgrids are fetched, not the global fields.
-- **Coalesced GRIB2 and ensemble streaming (ECMWF).** The ECMWF `.index` files locate individual GRIB messages across GCS, `data.ecmwf.int` and AWS S3 mirrors. Byte ranges are coalesced for IFS 0.1 deg, and `tp`/`sf` are streamed per member across all 51 ensemble members without downloading full files.
-- **Icosahedral remapping (ICON-EU).** Native 768,608-cell unstructured mesh fields are remapped once to a regular 0.0625 deg grid using precomputed Delaunay barycentric weights.
-- **Terrain masking.** Pressure-level fields that fall below the model orography are masked and drawn grey. Before reprojection, those below-ground cells are filled from the nearest valid cell on the native grid, so interpolation and streamlines do not pick up extrapolated values.
-- **Wet-bulb and freezing levels.** Wet-bulb temperature comes from the isobaric psychrometric balance, solved with damped Newton-Raphson. Freezing-level and wet-bulb-zero heights are found top-down, with constant mixing ratio assumed below terrain. Equivalent potential temperature follows Bolton (1980).
-- **ERA5 anomalies.** The 1990-2019 6-hourly climatology is fitted with `K = 5` annual harmonics per synoptic hour using streaming normal equations, with cross-validation, and stored as one compact offline file used by AIFS and IFS-ENS anomaly maps.
-- **Output handling.** PNG-8 (palette-quantised) by default. Images and caches are written atomically (temporary file plus `os.replace`). Per-run JSON manifests are updated under file locks, with a guard that stops `latest` from moving back to an older run.
+- To avoid pulling full global runs, the UKMO script reads only the `128 x 128` HDF5 chunks covering Europe and Greece over HTTP byte ranges. The ECMWF pipelines parse `.index` files across GCS, `data.ecmwf.int` and AWS S3 mirrors to fetch coalesced GRIB2 byte ranges (and stream `tp`/`sf` member by member for the 51-member ensembles).
+- DWD ICON-EU is distributed on a 768,608-cell unstructured icosahedral mesh; fields are remapped to a regular 0.0625 deg grid using precomputed Delaunay barycentric weights cached on disk.
+- On pressure-level maps (`ukmo`, `ifs-hd`, `icon-eu`), grid points below the model terrain are masked in grey. Before reprojecting, those cells are filled from the nearest valid native-grid cell so interpolation and streamlines stay free of underground artifacts.
+- Wet-bulb temperature is solved with damped Newton-Raphson from the isobaric psychrometric balance, and freezing-level / wet-bulb-zero heights are searched top-down (assuming constant mixing ratio below terrain). Equivalent potential temperature uses Bolton (1980).
+- Anomaly maps (`z500_anom`, `t850_anom`, `t2m_anom`) use a 1990-2019 6-hourly ERA5 climatology compressed into 5 annual harmonics per synoptic hour (`build_era5_1990_2019_clim.py`).
+- Maps default to palette-quantised PNG-8 and are written via temp file + `os.replace`, with file-locked JSON manifests that keep `latest` from rolling back to an older cycle.
 
 ## Setup
 

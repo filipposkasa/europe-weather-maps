@@ -999,7 +999,3 @@ def project_icon_fields(
             fields[spk] = (np.hypot(ur, vr).astype(np.float32) * scale).astype(np.float32)
 
     return fields
-
-
-BaseUkmoProjector = BaseIconEuProjector
-project_ukmo_fields = project_icon_fields

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-All 52 Map Renderers & Declarative Renderer Registry
+Map renderers and slug registry (52 parameters)
 for the DWD ICON-EU (~6.5 km) Gallery.
 """
 
@@ -1904,7 +1904,7 @@ def render_precip_24h(
 
 
 # ---------------------------------------------------------------------------
-# Declarative Renderer Registry (All 51 Forecast Slugs; topography is static)
+# Renderer registry (51 forecast slugs; topography is static)
 # ---------------------------------------------------------------------------
 RegistryFn = Callable[
     [BaseIconEuProjector, MapTemplateCache, dict[str, np.ndarray], dt.datetime, dt.datetime, int, Path, str, StreamCache | None],

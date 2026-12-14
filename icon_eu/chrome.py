@@ -1810,6 +1810,3 @@ def _shade_outside_domain(
         levels=[0.5], colors=["#64748b"], linewidths=0.75, linestyles=[(0, (4, 2.5))], alpha=0.85,
         zorder=zorder + 0.05,
     )
-
-
-create_ukmo_figure = create_icon_eu_figure
