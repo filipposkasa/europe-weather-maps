@@ -3,7 +3,12 @@ __pycache__/
 .venv/
 europe_gallery/
 ukmo_gallery/
+ecmwf_hd_gallery/
+ecmwf_ens_gallery/
+icon_eu_gallery/
+cache_ecmwf_ens/
 assets/era5_clim_1990_2019_nh.npz
+assets/greece_prefectures.geojson
 assets/logo.png
 assets/sqlogo.png
 .DS_Store
