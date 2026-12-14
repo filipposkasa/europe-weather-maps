@@ -1,6 +1,6 @@
-# nwp-europe-maps
+# europe-weather-maps
 
-Scripts that pull open NWP forecast fields over HTTP byte-range requests and direct downloads, then render synoptic and regional weather maps for Europe, the Euro-Atlantic sector, Greece and the northern hemisphere polar cap.
+Scripts that pull open forecast fields from physics-based NWP, AI, and ensemble weather models over HTTP byte-range requests and direct downloads, then render synoptic and regional maps for Europe, the Euro-Atlantic sector, Greece and the northern hemisphere polar cap.
 
 <table>
   <tr>
@@ -35,12 +35,12 @@ Developed for the model-maps section of [Meteokav.gr](https://meteokav.gr), a we
 
 ## Models
 
-- **NOAA AIGFS / HGEFS** (`generate_noaa_europe_gallery.py`): 0.25 deg GRIB2 fields from NOAA NOMADS. AIGFS deterministic (0-384 h) and HGEFS 62-member ensemble mean/spread (0-240 h) over `europe_zoom`, `euro_atlantic` and `greece_zoom`.
-- **ECMWF AIFS Single v2 / AIFS-ENS v2** (`generate_ecmwf_europe_gallery.py`): 0.25 deg GRIB2 fields from ECMWF Open Data. Deterministic (0-360 h) and 51-member ensemble probabilities, mean, spread and anomalies (0-360 h), plus the northern hemisphere 10 hPa polar vortex (`arctic_polar`).
-- **ECMWF IFS HRES 0.1 deg** (`generate_ecmwf_hd_gallery.py`): 0.1 deg GRIB2 fields across 00/06/12/18Z (0-360 h on 00/12Z; 0-144 h on 06/18Z). 51 parameters over `europe_zoom`, `euro_atlantic`, `greece_zoom` and `north_greece_zoom`.
-- **ECMWF IFS-ENS 0.25 deg** (`generate_ecmwf_ens_gallery.py`): 51-member ensemble across all 4 cycles (0-360 h on 00/12Z; 0-144 h on 06/18Z), 19 ensemble products over `europe_zoom`, `euro_atlantic` and `greece_zoom`.
-- **UKMO Global 10 km** (`generate_ukmo_hd_gallery.py`): 00Z and 12Z deterministic HDF5/NetCDF4 fields from the Met Office AWS S3 bucket (`0.09375 x 0.140625` deg). 56 parameters over `europe_zoom`, `euro_atlantic` (0-144 h), `greece_zoom` and `north_greece_zoom` (0-120 h).
-- **DWD ICON-EU ~6.5 km** (`generate_icon_eu_gallery.py`): 00/06/12/18Z fields from DWD Open Data (0-120 h: 1 h to 48 h, 3 h to 120 h). 52 parameters over `europe_zoom`, `greece_zoom` and `north_greece_zoom`.
+- **NOAA AIGFS & HGEFS** (`generate_noaa_europe_gallery.py`): 0.25 deg GRIB2 fields from NOAA NOMADS. AIGFS AI deterministic (0-384 h) and HGEFS 62-member hybrid ensemble mean/spread (0-240 h) over `europe_zoom`, `euro_atlantic` and `greece_zoom`.
+- **ECMWF AIFS Single v2 & AIFS-ENS v2** (`generate_ecmwf_europe_gallery.py`): 0.25 deg GRIB2 fields from ECMWF Open Data. AI deterministic (0-360 h) and 51-member AI ensemble probabilities, mean, spread and anomalies (0-360 h), plus the northern hemisphere 10 hPa polar vortex (`arctic_polar`).
+- **ECMWF IFS HRES 0.1 deg** (`generate_ecmwf_hd_gallery.py`): physics-based NWP deterministic (0.1 deg GRIB2) across 00/06/12/18Z (0-360 h on 00/12Z; 0-144 h on 06/18Z). 51 parameters over `europe_zoom`, `euro_atlantic`, `greece_zoom` and `north_greece_zoom`.
+- **ECMWF IFS-ENS 0.25 deg** (`generate_ecmwf_ens_gallery.py`): physics-based 51-member NWP ensemble across all 4 cycles (0-360 h on 00/12Z; 0-144 h on 06/18Z), 19 ensemble products over `europe_zoom`, `euro_atlantic` and `greece_zoom`.
+- **UKMO Global 10 km** (`generate_ukmo_hd_gallery.py`): physics-based NWP deterministic (00Z/12Z HDF5/NetCDF4, `0.09375 x 0.140625` deg) from the Met Office AWS S3 bucket. 56 parameters over `europe_zoom`, `euro_atlantic` (0-144 h), `greece_zoom` and `north_greece_zoom` (0-120 h).
+- **DWD ICON-EU ~6.5 km** (`generate_icon_eu_gallery.py`): physics-based regional NWP deterministic across 00/06/12/18Z from DWD Open Data (0-120 h: 1 h to 48 h, 3 h to 120 h). 52 parameters over `europe_zoom`, `greece_zoom` and `north_greece_zoom`.
 
 All 87 map slugs, units and definitions are listed in [PARAMETERS.md](PARAMETERS.md).
 

@@ -3,14 +3,14 @@
 Reference for all 87 map slugs produced across the NOAA, ECMWF, UKMO and DWD scripts.
 
 Model shorthand used in the tables below:
-- `aigfs`: NOAA AIGFS 0.25° deterministic (0-384 h, 6 h step)
-- `hgefs`: NOAA HGEFS 0.25° 62-member ensemble (0-240 h, 6 h step)
-- `aifs`: ECMWF AIFS Single v2 0.25° deterministic (0-360 h, 6 h step)
-- `aifs-ens`: ECMWF AIFS-ENS v2 0.25° 51-member ensemble (0-360 h; 6 h step, 12 h for exceedance probabilities)
-- `ifs-hd`: ECMWF IFS HRES 0.1° deterministic across 00/06/12/18Z (0-360 h on 00/12Z, 0-144 h on 06/18Z; 3 h to 120 h, 6 h beyond)
-- `ifs-ens`: ECMWF IFS-ENS 0.25° 51-member ensemble across 00/06/12/18Z (0-360 h on 00/12Z, 0-144 h on 06/18Z; 6 h step, 12 h for exceedance probabilities)
-- `ukmo`: UK Met Office Global ~10 km deterministic, 00Z/12Z only (0-144 h for `europe_zoom` / `euro_atlantic`; 0-120 h for `greece_zoom` / `north_greece_zoom`)
-- `icon-eu`: DWD ICON-EU ~6.5 km deterministic across 00/06/12/18Z (0-120 h: 1 h to 48 h, 3 h to 120 h)
+- `aigfs`: NOAA AIGFS 0.25° AI deterministic (0-384 h, 6 h step)
+- `hgefs`: NOAA HGEFS 0.25° 62-member hybrid ensemble (0-240 h, 6 h step)
+- `aifs`: ECMWF AIFS Single v2 0.25° AI deterministic (0-360 h, 6 h step)
+- `aifs-ens`: ECMWF AIFS-ENS v2 0.25° 51-member AI ensemble (0-360 h; 6 h step, 12 h for exceedance probabilities)
+- `ifs-hd`: ECMWF IFS HRES 0.1° NWP deterministic across 00/06/12/18Z (0-360 h on 00/12Z, 0-144 h on 06/18Z; 3 h to 120 h, 6 h beyond)
+- `ifs-ens`: ECMWF IFS-ENS 0.25° 51-member NWP ensemble across 00/06/12/18Z (0-360 h on 00/12Z, 0-144 h on 06/18Z; 6 h step, 12 h for exceedance probabilities)
+- `ukmo`: UK Met Office Global ~10 km NWP deterministic, 00Z/12Z only (0-144 h for `europe_zoom` / `euro_atlantic`; 0-120 h for `greece_zoom` / `north_greece_zoom`)
+- `icon-eu`: DWD ICON-EU ~6.5 km NWP deterministic across 00/06/12/18Z (0-120 h: 1 h to 48 h, 3 h to 120 h)
 
 Notes:
 - Screen-level fields (`t2m`, `tw2m`, `td2m`, `rh2m`, `fog`, `visibility`) sit at **2 m AGL** in NOAA, ECMWF (`aifs`, `aifs-ens`, `ifs-hd`, `ifs-ens`) and DWD (`icon-eu`), and at **1.5 m AGL** in `ukmo`.

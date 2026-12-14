@@ -82,7 +82,7 @@ def _get_session() -> requests.Session:
         adapter = HTTPAdapter(pool_connections=16, pool_maxsize=16)
         sess.mount("https://", adapter)
         sess.mount("http://", adapter)
-        sess.headers.update({"User-Agent": "Europe-NWP-Gallery/1.0"})
+        sess.headers.update({"User-Agent": "Europe-Weather-Gallery/1.0"})
         _THREAD_LOCAL.session = sess
     return sess
 

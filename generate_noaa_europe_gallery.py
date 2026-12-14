@@ -868,7 +868,7 @@ def main() -> None:
     adapter = HTTPAdapter(pool_connections=12, pool_maxsize=12)
     session.mount("https://", adapter)
     session.mount("http://", adapter)
-    session.headers.update({"User-Agent": "Europe-NWP-Gallery/1.0"})
+    session.headers.update({"User-Agent": "Europe-Weather-Gallery/1.0"})
 
     projectors: dict[str, BaseEuropeProjector] | None = None
     logos: MapTemplateCache | None = None
