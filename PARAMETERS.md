@@ -1,6 +1,6 @@
 # Parameters
 
-Reference for all 87 map slugs produced across the NOAA, ECMWF, UKMO and DWD scripts.
+Reference for all 90 map slugs produced across the NOAA, ECMWF, UKMO and DWD scripts.
 
 Model shorthand used in the tables below:
 - `aigfs`: NOAA AIGFS 0.25° AI deterministic (0-384 h, 6 h step)
@@ -13,7 +13,7 @@ Model shorthand used in the tables below:
 - `icon-eu`: DWD ICON-EU ~6.5 km NWP deterministic across 00/06/12/18Z (0-120 h: 1 h to 48 h, 3 h to 120 h)
 
 Notes:
-- Screen-level fields (`t2m`, `tw2m`, `td2m`, `rh2m`, `fog`, `visibility`) sit at **2 m AGL** in NOAA, ECMWF (`aifs`, `aifs-ens`, `ifs-hd`, `ifs-ens`) and DWD (`icon-eu`), and at **1.5 m AGL** in `ukmo`.
+- Screen-level fields (`t2m`, `tw2m`, `td2m`, `rh2m`) sit at **2 m AGL** in NOAA, ECMWF (`aifs`, `aifs-ens`, `ifs-hd`, `ifs-ens`) and DWD (`icon-eu`), and at **1.5 m AGL** in `ukmo` (along with native `fog` and `visibility`; in `icon-eu`, `fog` uses model level 74 ~10 m `CLC` + `WW` and `visibility` is derived from level-74 `QC`/`QI`/`CLC`, 2 m RH and precipitation rate).
 - In `ukmo`, `ifs-hd` and `icon-eu`, pressure-level maps mask areas where the model orography lies above the pressure surface in grey.
 
 ## Synoptic geopotential, pressure and thickness
@@ -88,7 +88,7 @@ Snowfall fields are reported as Snowfall Water Equivalent (`SWE`), where `1 mm S
 | `wind_850_500` | `ifs-hd`, `ukmo`, `icon-eu` | `km/h` | Hydrostatic mass-weighted mean wind across 850-500 hPa (50 hPa trapezoidal integration); approximates convective cell steering flow. |
 | `jet300` | `aigfs`, `aifs`, `ifs-hd`, `ukmo`, `icon-eu` | `km/h` | 300 hPa jet stream speed with Z500 contours and jet-core arrows (`>= 90 km/h` in NOAA/AIFS, `>= 110 km/h` in UKMO/IFS-HD/ICON-EU). |
 
-## Upper-air humidity
+## Upper-air humidity and column moisture
 
 | Slug | Models | Units | Description |
 | :--- | :--- | :--- | :--- |
@@ -96,6 +96,7 @@ Snowfall fields are reported as Snowfall Water Equivalent (`SWE`), where `1 mm S
 | `rh700` | `ifs-hd`, `ukmo`, `icon-eu` | `%` | 700 hPa relative humidity and streamlines. |
 | `rh500` | `ifs-hd`, `ukmo`, `icon-eu` | `%` | 500 hPa relative humidity and streamlines. |
 | `rh_850_500` | `ifs-hd`, `ukmo`, `icon-eu` | `%` | Hydrostatic mass-weighted mean relative humidity across 850-500 hPa with mean streamlines. |
+| `tcwv` | `ifs-hd` | `mm` | Total column water vapour (precipitable water, PWAT; `1 kg/m² = 1 mm`) with 10 mm contours and dashed `35 mm` moisture-plume contour. |
 
 ## Convection, instability and wind shear
 
@@ -104,6 +105,8 @@ Snowfall fields are reported as Snowfall Water Equivalent (`SWE`), where `1 mm S
 | `mlcape` | `ukmo`, `icon-eu` | `J/kg` | Mixed-layer CAPE (lowest 500 m in `ukmo`, lowest 50 hPa in `icon-eu`; masked `< 25 J/kg`). |
 | `mucape` | `ifs-hd` | `J/kg` | Most-unstable parcel CAPE from the lowest 350 hPa (masked `< 25 J/kg`). |
 | `mlcin` | `ukmo`, `icon-eu` | `J/kg` | Mixed-layer CIN (lowest 500 m in `ukmo`, lowest 50 hPa in `icon-eu`; negative values, grey where no LFC exists). |
+| `htop_con` | `icon-eu` | `km MSL` | Convective cloud top height from the ICON-EU convection scheme (unshaded where no convective cloud or `< 1 km`). |
+| `lpi_con_max` | `icon-eu` | `J/kg` | Lightning Potential Index inside the `0 °C` to `-20 °C` charging zone (analysis at `0 h`, `1 h` max `1-48 h`, `3 h` max `51-120 h`; masked `< 0.5 J/kg`). |
 | `lapse_700_500` | `ifs-hd`, `ukmo`, `icon-eu` | `°C/km` | 700-500 hPa mid-level temperature lapse rate (`-dT/dz`). |
 | `lapse_850_500` | `ifs-hd`, `ukmo`, `icon-eu` | `°C/km` | 850-500 hPa temperature lapse rate (`-dT/dz`). |
 | `shear_0_1km` | `ifs-hd`, `ukmo`, `icon-eu` | `m/s` | Low-level bulk wind shear `|V(1 km AGL) - V(10 m)|`, with dashed contour at `10 m/s` (~19 kt). |
@@ -133,8 +136,8 @@ Snowfall fields are reported as Snowfall Water Equivalent (`SWE`), where `1 mm S
 | `high_cloud` | `ifs-hd`, `ukmo`, `icon-eu` | `%` | High-level cloud fraction. |
 | `convective_cloud` | `ukmo` | `%` | Convective cloud cover fraction. |
 | `cloud_below_1000ft` | `ukmo` | `%` | Cloud fraction with base below 1000 ft AGL. |
-| `fog` | `ukmo` | `%` | Screen-level (`1.5 m`) fog area fraction. |
-| `visibility` | `ukmo` | `km` | Screen-level (`1.5 m`) horizontal visibility with dashed `1.0 km` WMO fog contour. |
+| `fog` | `ukmo`, `icon-eu` | `%` | Surface fog fraction (native `1.5 m` in `ukmo`; model level 74 ~10 m `CLC` with DWD `WW` fog `45` and freezing-fog `48` contours in `icon-eu`). |
+| `visibility` | `ukmo`, `icon-eu` | `km` | Surface horizontal visibility with dashed `1.0 km` WMO fog contour (native `1.5 m` in `ukmo`; derived from level-74 `QC`/`QI`/`CLC`, 2 m RH and precip rate via Stoelinga-Warner / Kasten-Hanel in `icon-eu`). |
 | `solar` | `ifs-hd`, `ukmo`, `icon-eu` | `W/m²` | Surface downwelling shortwave irradiance (instantaneous in `ukmo`, interval mean in `ifs-hd` and `icon-eu`; `< 5 W/m²` unshaded). |
 | `topography` | `ifs-hd`, `ukmo`, `icon-eu` | `m ASL` | Static model orography (rendered once per run at step 0). |
 

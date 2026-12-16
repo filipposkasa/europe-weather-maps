@@ -5,9 +5,10 @@ DWD ICON-EU (~6.5 km) gallery generator (`00Z`, `06Z`, `12Z`, `18Z`).
 Source: DWD Open Data ICON-EU (`v1/m/icon-eu/p`, CC BY 4.0).
 Horizons across `europe_zoom`, `greece_zoom` and `north_greece_zoom`:
   - `00Z`, `06Z`, `12Z`, `18Z`: 1h steps 0-48h (49 steps) + 3h steps 51-120h (24 steps) = 73 steps
-  - 52 parameters: 51 forecast maps (lowest-50 hPa `mlcape`/`mlcin`, 2 m screen height,
+  - 56 parameters: 55 forecast maps (including lowest-50 hPa `mlcape`/`mlcin`, 2 m screen height,
     1h/3h interval-mean solar, 6h rolling max from hourly `VMAX_10M`, 10 m-anchored wind shear,
-    hydrostatic vertical velocity) plus static model `topography`.
+    hydrostatic vertical velocity, surface fog/visibility, `htop_con` and `lpi_con_max`) plus
+    static model `topography`.
 
 Native 768,608-cell icosahedral GRIB2 fields are decoded in memory (`pygrib.fromstring`) and
 remapped to a regular 0.0625 deg grid using precomputed Delaunay barycentric weights, slicing
@@ -76,7 +77,7 @@ from icon_eu import (
 logger = logging.getLogger("icon_eu")
 
 ICON_EU_BASE_URL = "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p"
-CACHE_SCHEMA_VERSION = 1
+CACHE_SCHEMA_VERSION = 2
 
 # Vertical pressure levels on DWD ICON-EU v1 (top-down 300..1000 hPa)
 ALL_PL_LEVELS_HPA = [300, 400, 500, 600, 700, 775, 800, 825, 850, 875, 900, 925, 950, 1000]
@@ -100,6 +101,8 @@ ALL_CACHE_REQUIRED = {
     "shear01_u", "shear01_v", "shear03_u", "shear03_v", "shear06_u", "shear06_v",
     "lapse_700_500_ckm", "lapse_850_500_ckm", "tadv850_kh", "pva500_1e9",
     "cloud_total_pct", "cloud_low_pct", "cloud_mid_pct", "cloud_high_pct",
+    "fog_pct", "ww_fog_frac", "ww_rime_fog_frac", "vis_dry_km",
+    "htop_con_km", "lpi_con_max_jkg",
     "vv850_cms", "vv700_cms", "vv500_cms",
     "swe_mm", "tp_cum_mm", "sw_run_avg_wm2", "vmax10m_1h_kmh",
 }
@@ -181,6 +184,13 @@ def single_level_url(param: str, ymd: str, cyc: str, fhr: int) -> str:
 def pressure_level_url(param: str, p_hpa: int, ymd: str, cyc: str, fhr: int) -> str:
     return (
         f"{ICON_EU_BASE_URL}/{param}/lvt1/100/lv1/{int(p_hpa) * 100}"
+        f"/r/{format_dwd_run_esc(ymd, cyc)}/s/PT{fhr:03d}H00M.grib2"
+    )
+
+
+def model_level_url(param: str, lvl: int, ymd: str, cyc: str, fhr: int) -> str:
+    return (
+        f"{ICON_EU_BASE_URL}/{param}/lvt1/150/lv1/{int(lvl)}"
         f"/r/{format_dwd_run_esc(ymd, cyc)}/s/PT{fhr:03d}H00M.grib2"
     )
 
@@ -793,6 +803,56 @@ def compute_6h_max_gust_kmh(hourly_vmax_kmh: list[np.ndarray]) -> np.ndarray:
     return acc
 
 
+def compute_dry_visibility_km(
+    qc74_kgkg: np.ndarray,
+    qi74_kgkg: np.ndarray,
+    clc74_pct: np.ndarray,
+    rh2m_pct: np.ndarray,
+    t2m_c: np.ndarray,
+    ps_pa: np.ndarray,
+) -> np.ndarray:
+    """Surface horizontal visibility (km) from lvl-74 QC/QI/CLC and 2 m RH before precip extinction."""
+    t_k = np.clip(t2m_c.astype(np.float64) + 273.15, 180.0, 340.0)
+    rho = np.clip(ps_pa.astype(np.float64) / (287.058 * t_k), 0.4, 1.6)
+
+    lwc_gm3 = rho * np.clip(qc74_kgkg.astype(np.float64), 0.0, None) * 1000.0
+    iwc_gm3 = rho * np.clip(qi74_kgkg.astype(np.float64), 0.0, None) * 1000.0
+    beta_cl = 144.7 * np.power(lwc_gm3, 0.88)
+    beta_ci = 163.9 * iwc_gm3
+
+    clc_frac = np.clip(clc74_pct.astype(np.float64), 0.0, 100.0) / 100.0
+    lwc_sub = 0.025 * np.power(clc_frac, 1.5)
+    beta_sub = 144.7 * np.power(lwc_sub, 0.88)
+    beta_fog = np.maximum(beta_cl, beta_sub)
+
+    rh_c = np.clip(rh2m_pct.astype(np.float64) / 100.0, 0.0, 0.99)
+    beta_haze = 0.013 + 0.065 * np.power(1.0 - rh_c, -2.0 / 3.0)
+
+    beta_tot = np.maximum(beta_fog + beta_ci + beta_haze, 3.912 / 50.0)
+    vis_km = np.clip(3.912 / beta_tot, 0.05, 50.0)
+    return vis_km.astype(np.float32)
+
+
+def apply_precip_visibility_km(
+    vis_dry_km: np.ndarray,
+    precip_rate_mmh: np.ndarray,
+    tw2m_c: np.ndarray,
+) -> np.ndarray:
+    """Add rain/snow optical extinction (split around Tw2m) to dry visibility."""
+    vis_d = np.clip(vis_dry_km.astype(np.float64), 0.05, 50.0)
+    prate = np.clip(precip_rate_mmh.astype(np.float64), 0.0, None)
+    snow_frac = np.clip((1.0 - tw2m_c.astype(np.float64)) / 1.5, 0.0, 1.0)
+    rain_r = prate * (1.0 - snow_frac)
+    snow_r = prate * snow_frac
+
+    beta_rain = 0.33 * np.power(rain_r, 0.63)
+    beta_snow = 1.70 * np.power(snow_r, 0.75)
+    beta_tot = (3.912 / vis_d) + beta_rain + beta_snow
+    vis_km = np.clip(3.912 / np.maximum(beta_tot, 3.912 / 50.0), 0.05, 50.0)
+    invalid = (~np.isfinite(vis_dry_km)) | (~np.isfinite(precip_rate_mmh)) | (~np.isfinite(tw2m_c))
+    return np.where(invalid, np.nan, vis_km).astype(np.float32)
+
+
 # ---------------------------------------------------------------------------
 # NaN-Safe Horizontal Derivative Helpers
 # ---------------------------------------------------------------------------
@@ -827,11 +887,14 @@ def _download_subgrid_fields(
     sfc_params = [
         "PMSL", "PS", "T_2M", "TD_2M", "RELHUM_2M", "U_10M", "V_10M",
         "CAPE_ML", "CIN_ML", "CLCT", "CLCL", "CLCM", "CLCH", "W_SNOW", "TOT_PREC",
+        "WW", "HTOP_CON", "LPI_CON_MAX",
     ]
     if fhr >= 1:
         sfc_params.extend(["ASWDIR_S", "ASWDIFD_S", "VMAX_10M"])
     for param in sfc_params:
         jobs[(param, None)] = single_level_url(param, ymd, cyc, fhr)
+    for ml_param in ("QC", "QI", "CLC"):
+        jobs[(ml_param, 74)] = model_level_url(ml_param, 74, ymd, cyc, fhr)
 
     logger.info("  Downloading & remapping ICON-EU %s_%sz f%03d (%d GRIB2 files) onto '%s'...", ymd, cyc, fhr, len(jobs), subgrid)
 
@@ -867,6 +930,24 @@ def _download_subgrid_fields(
     cloud_high_pct = np.clip(_pop_remap("CLCH"), 0.0, 100.0).astype(np.float32)
     swe_mm = np.clip(_pop_remap("W_SNOW"), 0.0, None).astype(np.float32)
     tp_cum_mm = np.clip(_pop_remap("TOT_PREC"), 0.0, None).astype(np.float32)
+
+    qc74_kgkg = np.clip(_pop_remap("QC", 74), 0.0, None).astype(np.float32)
+    qi74_kgkg = np.clip(_pop_remap("QI", 74), 0.0, None).astype(np.float32)
+    fog_pct = np.clip(_pop_remap("CLC", 74), 0.0, 100.0).astype(np.float32)
+
+    ww_raw_1d = np.rint(raw_1d.pop(("WW", None)))
+    ww_fog_1d = np.where((ww_raw_1d == 45.0) | (ww_raw_1d == 48.0), 1.0, 0.0).astype(np.float32)
+    ww_rime_1d = np.where(ww_raw_1d == 48.0, 1.0, 0.0).astype(np.float32)
+    ww_fog_frac = np.clip(remapper.remap(ww_fog_1d, nan_aware=False), 0.0, 1.0).astype(np.float32)
+    ww_rime_fog_frac = np.clip(remapper.remap(ww_rime_1d, nan_aware=False), 0.0, 1.0).astype(np.float32)
+    del ww_raw_1d, ww_fog_1d, ww_rime_1d
+
+    htop_raw_1d = raw_1d.pop(("HTOP_CON", None))
+    htop_clean_1d = np.where(htop_raw_1d <= 0.0, np.nan, htop_raw_1d / np.float32(1000.0)).astype(np.float32)
+    htop_con_km = remapper.remap(htop_clean_1d, nan_aware=True)
+    del htop_raw_1d, htop_clean_1d
+
+    lpi_con_max_jkg = np.clip(_pop_remap("LPI_CON_MAX"), 0.0, None).astype(np.float32)
 
     if fhr >= 1:
         sw_dir = np.clip(_pop_remap("ASWDIR_S"), 0.0, None)
@@ -971,6 +1052,9 @@ def _download_subgrid_fields(
     vv_cube = compute_vv_cms_masked(
         _f3d(omega_vv_cube), t_freeze_f[vv_t_idx], rh_pct_f[vv_t_idx], z_all_f[vv_idx], orog_f,
     )
+    vis_dry_km = compute_dry_visibility_km(
+        _f2d(qc74_kgkg), _f2d(qi74_kgkg), _f2d(fog_pct), rh2m_f, t2m_f, sp_f,
+    )
 
     out: dict[str, np.ndarray] = {
         "z500_dam": (z_freeze_f[ip_500_f] / np.float32(10.0)).astype(np.float32),
@@ -1028,6 +1112,12 @@ def _download_subgrid_fields(
         "cloud_low_pct": cloud_low_pct,
         "cloud_mid_pct": cloud_mid_pct,
         "cloud_high_pct": cloud_high_pct,
+        "fog_pct": fog_pct,
+        "ww_fog_frac": ww_fog_frac,
+        "ww_rime_fog_frac": ww_rime_fog_frac,
+        "vis_dry_km": vis_dry_km,
+        "htop_con_km": htop_con_km,
+        "lpi_con_max_jkg": lpi_con_max_jkg,
         "vv850_cms": vv_cube[0],
         "vv700_cms": vv_cube[1],
         "vv500_cms": vv_cube[2],
@@ -1138,6 +1228,7 @@ def _populate_step_aux_fields(
     need_gust6h: bool = True,
     need_tend3h: bool = True,
     need_dswe24: bool = True,
+    need_vis: bool = True,
     cache_only: bool = False,
     slice_from_eu: bool = False,
 ) -> None:
@@ -1208,6 +1299,14 @@ def _populate_step_aux_fields(
         if prev_swe is not None:
             fields["dswe_24h_mm"] = (fields["swe_mm"] - prev_swe).astype(np.float32)
 
+    if need_vis and "vis_dry_km" in fields:
+        acc_h = precip_period_for_fhr(fhr)
+        if fhr >= 1 and acc_h is not None and "precip_mm" in fields and "tw2m_c" in fields:
+            prate = np.clip(fields["precip_mm"] / np.float32(acc_h), 0.0, None).astype(np.float32)
+            fields["vis_km"] = apply_precip_visibility_km(fields["vis_dry_km"], prate, fields["tw2m_c"])
+        else:
+            fields["vis_km"] = fields["vis_dry_km"]
+
 
 def fetch_step_subgrids(
     ymd: str,
@@ -1225,6 +1324,7 @@ def fetch_step_subgrids(
     need_gust6h: bool = True,
     need_tend3h: bool = True,
     need_dswe24: bool = True,
+    need_vis: bool = True,
     cache_only: bool = False,
 ) -> tuple[dict[str, np.ndarray] | None, dict[str, np.ndarray] | None]:
     cache_dir.mkdir(parents=True, exist_ok=True)
@@ -1271,7 +1371,7 @@ def fetch_step_subgrids(
         _populate_step_aux_fields(
             ymd, cyc, fhr, "eu", loaded_map["eu"], remap_eu, cache_dir,
             need_precip=need_precip, need_solar=need_solar, need_gust6h=need_gust6h,
-            need_tend3h=need_tend3h, need_dswe24=need_dswe24, cache_only=cache_only,
+            need_tend3h=need_tend3h, need_dswe24=need_dswe24, need_vis=need_vis, cache_only=cache_only,
         )
         if orog_eu is not None:
             loaded_map["eu"]["orog_m"] = orog_eu
@@ -1281,7 +1381,7 @@ def fetch_step_subgrids(
             ymd, cyc, fhr, "gr", loaded_map["gr"],
             remap_gr if remap_gr is not None else remap_eu, cache_dir,
             need_precip=need_precip, need_solar=need_solar, need_gust6h=need_gust6h,
-            need_tend3h=need_tend3h, need_dswe24=need_dswe24, cache_only=cache_only,
+            need_tend3h=need_tend3h, need_dswe24=need_dswe24, need_vis=need_vis, cache_only=cache_only,
             slice_from_eu=(remap_gr is None),
         )
         if orog_gr is not None:
@@ -1540,7 +1640,7 @@ def _write_step_aux_npz(
 ) -> None:
     aux_keys = (
         "precip_mm", "accum_precip_mm", "precip_24h_mm", "solar_wm2",
-        "gust6h_kmh", "mslp_tend3h_hpa", "dswe_24h_mm",
+        "gust6h_kmh", "mslp_tend3h_hpa", "dswe_24h_mm", "vis_km",
     )
     payload: dict[str, np.ndarray] = {}
     for sub_tag, sub_dict in (("eu", eu_sub), ("gr", gr_sub)):
@@ -1619,11 +1719,12 @@ def process_icon_eu_run(
         projectors.clear()
         gc.collect()
 
-    need_precip = any(s in active_slugs for s in ("precip_mslp", "accum_precip", "precip_24h"))
+    need_precip = any(s in active_slugs for s in ("precip_mslp", "accum_precip", "precip_24h", "visibility"))
     need_solar = "solar" in active_slugs
     need_gust6h = "gust6h_max" in active_slugs
     need_tend3h = "mslp_tend3h" in active_slugs
     need_dswe24 = "dswe_24h" in active_slugs
+    need_vis = "visibility" in active_slugs
 
     def _record_step_results(
         fhr_val: int, per_view: dict[str, list[tuple[str, int | None]]], new_cnt: int, idx_num: int,
@@ -1655,7 +1756,7 @@ def process_icon_eu_run(
                 ymd, cyc, fhr, want_eu, want_gr,
                 remap_eu, remap_gr, orog_eu, orog_gr, cache_dir,
                 need_precip=need_precip, need_solar=need_solar, need_gust6h=need_gust6h,
-                need_tend3h=need_tend3h, need_dswe24=need_dswe24, cache_only=cache_only,
+                need_tend3h=need_tend3h, need_dswe24=need_dswe24, need_vis=need_vis, cache_only=cache_only,
             )
             fhr_out, per_view, new_cnt = _execute_step_render_job(
                 projectors, logos, ymd, cyc, fhr,
@@ -1704,7 +1805,7 @@ def process_icon_eu_run(
                         ymd, cyc, fhr, want_eu, want_gr,
                         remap_eu, remap_gr, orog_eu, orog_gr, cache_dir,
                         need_precip=need_precip, need_solar=need_solar, need_gust6h=need_gust6h,
-                        need_tend3h=need_tend3h, need_dswe24=need_dswe24, cache_only=cache_only,
+                        need_tend3h=need_tend3h, need_dswe24=need_dswe24, need_vis=need_vis, cache_only=cache_only,
                     )
                     aux_path = cache_dir / f".aux_{os.getpid()}_f{fhr:03d}.npz"
                     _write_step_aux_npz(aux_path, eu_sub, gr_sub)
