@@ -86,7 +86,7 @@ Snowfall fields are reported as Snowfall Water Equivalent (`SWE`), where `1 mm S
 | `wind700` | `ifs-hd`, `ukmo`, `icon-eu` | `km/h` | 700 hPa wind speed and streamlines. |
 | `wind500` | `ifs-hd`, `ukmo`, `icon-eu` | `km/h` | 500 hPa wind speed, streamlines, and Z500 contours. |
 | `wind_850_500` | `ifs-hd`, `ukmo`, `icon-eu` | `km/h` | Hydrostatic mass-weighted mean wind across 850-500 hPa (50 hPa trapezoidal integration); approximates convective cell steering flow. |
-| `jet300` | `aigfs`, `aifs`, `ifs-hd`, `ukmo`, `icon-eu` | `km/h` | 300 hPa jet stream speed with Z500 contours and jet-core arrows (`>= 90 km/h` in NOAA/AIFS, `>= 110 km/h` in UKMO/IFS-HD/ICON-EU). |
+| `jet300` | `aigfs`, `aifs`, `ifs-hd`, `ukmo`, `icon-eu` | `km/h` | 300 hPa jet stream speed (shaded `>= 90 km/h`) with Z500 contours and jet-core arrows (`>= 110 km/h`). |
 
 ## Upper-air humidity and column moisture
 
