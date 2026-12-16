@@ -1699,7 +1699,13 @@ def render_fog(
     init_dt: dt.datetime, valid_dt: dt.datetime, fhr: int, out_path: Path, img_format: str = "png8",
 ) -> None:
     rime = fields.get("ww_rime_fog_frac")
-    has_rime = rime is not None and bool(np.any(np.isfinite(rime) & (rime >= 0.5)))
+    rime_s = None
+    has_rime = False
+    if rime is not None:
+        rime_s = proj.smooth_for_contours(np.where(np.isfinite(rime), rime, np.nan), smooth_km=5.0)
+        r_fin = _finite_1d(rime_s)
+        has_rime = bool(r_fin.size and float(r_fin.min()) < 0.5 <= float(r_fin.max()))
+
     sub = (
         "ICON-EU level-74 fog/stratus fraction (CLC) · Dashed: DWD WW fog (45/48) · Cyan: freezing fog (48)"
         if has_rime
@@ -1722,7 +1728,7 @@ def render_fog(
 
     ww_fog = fields.get("ww_fog_frac")
     if ww_fog is not None:
-        ww_s = proj.smooth_for_contours(np.where(np.isfinite(ww_fog), ww_fog, np.nan), smooth_km=7.0)
+        ww_s = proj.smooth_for_contours(np.where(np.isfinite(ww_fog), ww_fog, np.nan), smooth_km=5.5)
         ww_fin = _finite_1d(ww_s)
         if ww_fin.size and float(ww_fin.min()) < 0.5 <= float(ww_fin.max()):
             ax.contour(
@@ -1730,15 +1736,12 @@ def render_fog(
                 colors="#581c87", linewidths=0.95, linestyles="dashed", alpha=0.85, zorder=8,
             )
 
-    if has_rime and rime is not None:
-        rime_s = proj.smooth_for_contours(np.where(np.isfinite(rime), rime, np.nan), smooth_km=7.0)
-        r_fin = _finite_1d(rime_s)
-        if r_fin.size and float(r_fin.min()) < 0.5 <= float(r_fin.max()):
-            cs_r = ax.contour(
-                proj.xx, proj.yy, rime_s, levels=[0.5],
-                colors="#0284c7", linewidths=1.30, linestyles="solid", alpha=0.95, zorder=9,
-            )
-            cs_r.set_path_effects([pe.Stroke(linewidth=2.4, foreground="white", alpha=0.85), pe.Normal()])
+    if has_rime and rime_s is not None:
+        cs_r = ax.contour(
+            proj.xx, proj.yy, rime_s, levels=[0.5],
+            colors="#0284c7", linewidths=1.30, linestyles="solid", alpha=0.95, zorder=9,
+        )
+        cs_r.set_path_effects([pe.Stroke(linewidth=2.4, foreground="white", alpha=0.85), pe.Normal()])
 
     _shade_outside_domain(ax, proj, fields.get("domain_valid"))
     add_coast_and_borders(ax, proj)
@@ -1770,11 +1773,13 @@ def render_visibility(
     vis_km = fields["vis_km"]
     ax.contourf(proj.xx, proj.yy, vis_km, levels=VIS_LEVELS, cmap=cmap, norm=norm, extend="max", zorder=2)
 
-    vis_s = proj.smooth_for_contours(vis_km, smooth_km=10.0)
-    vis_s_fin = _finite_1d(vis_s)
+    smooth_km = 4.5 if proj.view_name in ("greece_zoom", "north_greece_zoom") else 6.5
+    log_vis = np.where(np.isfinite(vis_km), np.log(np.clip(vis_km, 0.05, 50.0)), np.nan).astype(np.float32)
+    log_vis_s = proj.smooth_for_contours(log_vis, smooth_km=smooth_km)
+    lv_fin = _finite_1d(log_vis_s)
     cs1 = None
-    if vis_s_fin.size and float(vis_s_fin.min()) < 1.0 < float(vis_s_fin.max()):
-        cs1 = ax.contour(proj.xx, proj.yy, vis_s, levels=[1.0], colors="#7f1d1d", linewidths=1.25, linestyles="dashed", zorder=8)
+    if lv_fin.size and float(lv_fin.min()) < 0.0 < float(lv_fin.max()):
+        cs1 = ax.contour(proj.xx, proj.yy, log_vis_s, levels=[0.0], colors="#7f1d1d", linewidths=1.25, linestyles="dashed", zorder=8)
 
     _shade_outside_domain(ax, proj, fields.get("domain_valid"))
     add_coast_and_borders(ax, proj)
@@ -1785,7 +1790,7 @@ def render_visibility(
         draw_summary_badge(ax, proj, f"Min Vis: {min_txt} · Mean: {float(fin.mean()):.1f} km")
     if cs1 is not None and proj.view_name in ("greece_zoom", "north_greece_zoom"):
         _place_clean_clabels(
-            ax, proj, cs1, fmt={1.0: "1 km"}, fontsize=7.5, color="white", stroke_color="#7f1d1d",
+            ax, proj, cs1, fmt={0.0: "1 km"}, fontsize=7.5, color="white", stroke_color="#7f1d1d",
             inline=False, min_tot_px=55.0, min_sep_px=120.0, same_seg_sep_px=220.0, max_per_seg=2,
             stroke_lw=2.6, zorder=12, char_count=4,
         )
