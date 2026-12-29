@@ -930,7 +930,7 @@ def project_ecmwf_fields(
         if _want(key):
             fields[key] = np.clip(proj.reproject(sub_fields[key], order=1, non_negative=True), 0.0, 100.0).astype(np.float32)
 
-    for key in ("swe_mm", "solar_wm2", "accum_precip_mm", "precip_24h_mm"):
+    for key in ("swe_mm", "solar_wm2", "accum_precip_mm", "precip_6h_mm", "precip_24h_mm"):
         if _want(key):
             fields[key] = proj.reproject(sub_fields[key], order=1, non_negative=True)
 

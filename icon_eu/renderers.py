@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Map renderers and slug registry (56 parameters)
+Map renderers and slug registry (57 parameters)
 for the DWD ICON-EU (~6.5 km) Gallery.
 """
 
@@ -469,6 +469,39 @@ def render_precip_mslp(
     add_land_sea_base(ax, proj)
 
     pr = fields["precip_mm"]
+    precip = np.ma.masked_less(pr, levels[0])
+    cmap = mcolors.ListedColormap(PRECIP_COLORS)
+    cmap.set_over(PRECIP_COLORS[-1])
+    norm = mcolors.BoundaryNorm(levels, cmap.N)
+    ax.contourf(proj.xx, proj.yy, precip, levels=levels, cmap=cmap, norm=norm, extend="max", alpha=0.88, zorder=4)
+
+    _shade_outside_domain(ax, proj, fields.get("domain_valid"))
+    add_coast_and_borders(ax, proj)
+    draw_summary_badge(ax, proj, f"Max Precip: {_nan_max(pr):.1f} {unit}")
+    draw_mslp_hierarchy(ax, proj, fields["mslp_hpa"], "#1e293b", "#475569", "#0f172a", "white")
+    draw_spot_values(
+        fig, ax, proj, pr,
+        fmt_fn=lambda v: f"{v:.1f}" if v < 10.0 else f"{int(round(v))}",
+        min_val=0.5,
+    )
+    save_figure_atomic(fig, out_path, img_format=img_format)
+
+
+def render_precip_6h_mslp(
+    proj: BaseIconEuProjector, logos: MapTemplateCache, fields: dict[str, np.ndarray],
+    init_dt: dt.datetime, valid_dt: dt.datetime, fhr: int, out_path: Path, img_format: str = "png8",
+) -> None:
+    levels = PRECIP_LEVELS_BY_PERIOD[6]
+    unit = "mm/6h"
+    sub = f"Fixed 6-hour accumulation (+{fhr - 6}h to +{fhr}h) · Masked < {levels[0]:g} {unit}"
+    fig, ax = create_icon_eu_figure(
+        proj, logos, f"6-Hour Precipitation ({unit}) & MSLP ({proj.mslp_minor_step} hPa)",
+        init_dt, valid_dt, fhr, PRECIP_COLORS, [str(v) for v in levels], unit,
+        subtitle=sub, extend="max", over_color=PRECIP_COLORS[-1],
+    )
+    add_land_sea_base(ax, proj)
+
+    pr = fields["precip_6h_mm"]
     precip = np.ma.masked_less(pr, levels[0])
     cmap = mcolors.ListedColormap(PRECIP_COLORS)
     cmap.set_over(PRECIP_COLORS[-1])
@@ -2250,6 +2283,11 @@ def _call_precip_mslp(proj, logos, fields, init_dt, valid_dt, fhr, out_path, img
     return acc_h
 
 
+def _call_precip_6h_mslp(proj, logos, fields, init_dt, valid_dt, fhr, out_path, img_format, stream_cache) -> int | None:
+    render_precip_6h_mslp(proj, logos, fields, init_dt, valid_dt, fhr, out_path, img_format=img_format)
+    return 6
+
+
 def _call_accum_precip(proj, logos, fields, init_dt, valid_dt, fhr, out_path, img_format, stream_cache) -> int | None:
     render_accum_precip(proj, logos, fields, init_dt, valid_dt, fhr, out_path, img_format=img_format)
     return fhr
@@ -2267,6 +2305,7 @@ RENDERER_REGISTRY: dict[str, RegistryFn] = {
     "thick_850_1000": _wrap_simple(render_thick_850_1000),
     "thick_925_1000": _wrap_simple(render_thick_925_1000),
     "precip_mslp": _call_precip_mslp,
+    "precip_6h_mslp": _call_precip_6h_mslp,
     "t850": _wrap_simple(render_t850),
     "t925": _wrap_simple(render_t925),
     "t2m": _wrap_simple(render_t2m),
@@ -2325,6 +2364,8 @@ def can_render_slug(slug: str, proj: BaseIconEuProjector, fields: dict[str, np.n
         return fhr >= 6 and "gust6h_kmh" in fields
     if slug == "precip_mslp":
         return precip_period_for_view(proj.view_name, fhr) is not None and "precip_mm" in fields
+    if slug == "precip_6h_mslp":
+        return fhr >= 6 and fhr % 6 == 0 and "precip_6h_mm" in fields and "mslp_hpa" in fields
     if slug == "accum_precip":
         return fhr >= 1 and "accum_precip_mm" in fields
     if slug == "precip_24h":
@@ -2353,6 +2394,7 @@ SLUG_REQUIRED_SUB_KEYS: dict[str, tuple[str, ...]] = {
     "thick_850_1000": ("thick_850_1000_m",),
     "thick_925_1000": ("thick_925_1000_m",),
     "precip_mslp": ("precip_mm", "mslp_hpa"),
+    "precip_6h_mslp": ("precip_6h_mm", "mslp_hpa"),
     "t850": ("t850_c",),
     "t925": ("t925_c",),
     "t2m": ("t2m_c",),
@@ -2431,6 +2473,8 @@ def required_streamline_tags_for_slugs(slugs: list[str] | tuple[str, ...] | set[
 def accum_hours_for_slug(slug: str, proj: BaseIconEuProjector, fhr: int) -> int | None:
     if slug == "precip_mslp":
         return precip_period_for_view(proj.view_name, fhr)
+    if slug == "precip_6h_mslp":
+        return 6 if (fhr >= 6 and fhr % 6 == 0) else None
     if slug == "accum_precip":
         return fhr
     if slug == "precip_24h":

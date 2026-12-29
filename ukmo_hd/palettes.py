@@ -8,12 +8,12 @@ import matplotlib.colors as mcolors
 import numpy as np
 
 # ---------------------------------------------------------------------------
-# All 56 UKMO map slugs (45 core + 11 derived)
+# All 57 UKMO map slugs (46 core + 11 derived)
 # ---------------------------------------------------------------------------
 ALL_SLUGS: list[str] = [
     "z500_mslp", "z850_mslp", "z925",
     "thick_850_1000", "thick_925_1000",
-    "precip_mslp", "t850", "t925", "t2m", "theta_e850",
+    "precip_mslp", "precip_6h_mslp", "t850", "t925", "t2m", "theta_e850",
     "wind10m", "gust6h_max", "freezing_level", "wet_bulb_zero", "jet300",
     "rh_850_500", "rh850", "rh700", "rh500",
     "wind850", "wind700", "wind500", "wind_850_500", "shear_0_6km",

@@ -6,7 +6,7 @@ Source: ECMWF Open Data IFS HRES 0.1 deg (`ifs/0p1/oper`, CC BY 4.0).
 Horizons across `europe_zoom`, `euro_atlantic`, `greece_zoom` and `north_greece_zoom`:
   - `00Z` & `12Z`: 3h steps 0-120h (41 steps) + 6h steps 126-360h (40 steps) = 81 steps
   - `06Z` & `18Z`: 3h steps 0-120h (41 steps) + 6h steps 126-144h (4 steps)  = 45 steps
-  - 52 parameters: 51 forecast maps (including `mucape`, 1h/3h/6h `gust10m`, `tcwv`,
+  - 53 parameters: 52 forecast maps (including `mucape`, 1h/3h/6h `gust10m`, `tcwv`,
     interval-mean solar, hydrostatic vertical velocity) plus static 0.1 deg model `topography`.
 
 Uses coalesced HTTP byte-range GRIB2 reads across GCS, `data.ecmwf.int` and AWS S3 mirrors,
@@ -1279,6 +1279,13 @@ def _populate_step_aux_fields(
             prev_tp = get_prev_tp_mm(ymd, cyc, fhr - acc_h, subgrid, cache_dir, cache_only=cache_only)
             if prev_tp is not None:
                 fields["precip_mm"] = np.clip(tp_curr - prev_tp, 0.0, None).astype(np.float32)
+        if fhr >= 6 and fhr % 6 == 0:
+            if fhr == 6:
+                fields["precip_6h_mm"] = np.clip(tp_curr, 0.0, None).astype(np.float32)
+            else:
+                prev_tp6 = get_prev_tp_mm(ymd, cyc, fhr - 6, subgrid, cache_dir, cache_only=cache_only)
+                if prev_tp6 is not None:
+                    fields["precip_6h_mm"] = np.clip(tp_curr - prev_tp6, 0.0, None).astype(np.float32)
         if fhr >= 24:
             prev_tp24 = get_prev_tp_mm(ymd, cyc, fhr - 24, subgrid, cache_dir, cache_only=cache_only)
             if prev_tp24 is not None:
@@ -1662,7 +1669,7 @@ def _write_step_aux_npz(
     eu_sub: dict[str, np.ndarray] | None,
     gr_sub: dict[str, np.ndarray] | None,
 ) -> None:
-    aux_keys = ("precip_mm", "accum_precip_mm", "precip_24h_mm", "solar_wm2", "mslp_tend3h_hpa", "dswe_24h_mm")
+    aux_keys = ("precip_mm", "precip_6h_mm", "accum_precip_mm", "precip_24h_mm", "solar_wm2", "mslp_tend3h_hpa", "dswe_24h_mm")
     payload: dict[str, np.ndarray] = {}
     for sub_tag, sub_dict in (("ea", ea_sub), ("eu", eu_sub), ("gr", gr_sub)):
         if sub_dict is None:
@@ -1730,7 +1737,7 @@ def process_ecmwf_hd_run(
         projectors.clear()
         gc.collect()
 
-    need_precip = any(s in active_slugs for s in ("precip_mslp", "accum_precip", "precip_24h"))
+    need_precip = any(s in active_slugs for s in ("precip_mslp", "precip_6h_mslp", "accum_precip", "precip_24h"))
     need_solar = "solar" in active_slugs
     need_tend3h = "mslp_tend3h" in active_slugs
     need_dswe24 = "dswe_24h" in active_slugs
@@ -1944,7 +1951,7 @@ def main() -> None:
     )
 
     parser = argparse.ArgumentParser(
-        description="Generate ECMWF IFS 0.1 deg HD gallery (00Z/06Z/12Z/18Z, 4 views, 51 parameters)."
+        description="Generate ECMWF IFS 0.1 deg HD gallery (00Z/06Z/12Z/18Z, 4 views, 53 parameters)."
     )
     parser.add_argument("--view", choices=["all", "both", "europe_zoom", "euro_atlantic", "greece_zoom", "north_greece_zoom"], default="all")
     parser.add_argument("--date", type=str, default=None, help="Run date YYYYMMDD (UTC)")
@@ -2002,6 +2009,10 @@ def main() -> None:
         gr_fhrs = only_valid if gr_base else []
     else:
         eu_fhrs, ea_fhrs, gr_fhrs = eu_base, ea_base, gr_base
+        if only_slugs == ["precip_6h_mslp"]:
+            eu_fhrs = [f for f in eu_fhrs if f >= 6 and f % 6 == 0]
+            ea_fhrs = [f for f in ea_fhrs if f >= 6 and f % 6 == 0]
+            gr_fhrs = [f for f in gr_fhrs if f >= 6 and f % 6 == 0]
 
     if not ea_fhrs and not eu_fhrs and not gr_fhrs:
         raise ValueError("No forecast hours matched the requested --view / --only-fhrs / --cycle schedule.")

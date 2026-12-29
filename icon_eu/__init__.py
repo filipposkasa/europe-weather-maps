@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-DWD ICON-EU (~6.5 km) Visualization Package (`56` Parameters × `3` Views).
+DWD ICON-EU (~6.5 km) Visualization Package (`57` Parameters × `3` Views).
 """
 
 from .chrome import (
@@ -215,6 +215,7 @@ from .renderers import (
     render_mlcin,
     render_mslp_tend3h,
     render_precip_24h,
+    render_precip_6h_mslp,
     render_precip_mslp,
     render_pva_500,
     render_rh2m,

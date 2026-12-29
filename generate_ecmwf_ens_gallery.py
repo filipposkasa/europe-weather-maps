@@ -41,6 +41,7 @@ from ecmwf_ens import (
     NH_N_COLS,
     NH_N_ROWS,
     PROB_PRECIP_THRESHOLDS,
+    PROB_T850_ANOM_THRESHOLDS,
     PROB_WIND10_THRESHOLDS,
     SUPPORTED_IMG_FORMATS,
     build_projectors,
@@ -490,10 +491,18 @@ def fetch_step_nh_fields(
     refresh_cache: bool = False,
 ) -> dict[str, np.ndarray]:
     cpath = _cache_npz_path(cache_dir, ymd, cyc, fhr)
+    has_ep = cyc in ("00", "12")
+    t850_prob_keys = {pk for pk, *_ in PROB_T850_ANOM_THRESHOLDS}
+    step_applicable_keys = set(needed_nh_keys)
+    if (not has_ep) or (fhr < 12) or (fhr % 12 != 0):
+        step_applicable_keys -= t850_prob_keys
+    if not step_applicable_keys:
+        return {}
+
     cached: dict[str, np.ndarray] = {}
     if cpath.exists() and not refresh_cache:
         cached = _load_cached_nh(cpath)
-        missing = needed_nh_keys - set(cached.keys())
+        missing = step_applicable_keys - set(cached.keys())
         if not missing:
             return cached
     if cache_only:
@@ -501,7 +510,6 @@ def fetch_step_nh_fields(
             return cached
         raise FileNotFoundError(f"Missing cache file in --cache-only mode: {cpath}")
 
-    has_ep = cyc in ("00", "12")
     want_ep = ens_part in ("both", "ep")
     want_sfc = ens_part in ("both", "sfc")
     want_tp = ens_part in ("both", "tp")
@@ -513,8 +521,9 @@ def fetch_step_nh_fields(
     need_ep_keys = {
         "z500_dam", "z500_spr_dam", "t500_c", "t850_c", "t850_spr_c",
         "mslp_hpa", "mslp_spr_hpa", "prob_ge1_pct", "prob_ge10_pct", "prob_ge25_pct", "prob_ge50_pct",
-    } & needed_nh_keys
-    if has_ep and want_ep and need_ep_keys:
+    } & step_applicable_keys
+    need_ep_keys_for_ep = need_ep_keys | (t850_prob_keys & step_applicable_keys)
+    if has_ep and want_ep and need_ep_keys_for_ep:
         ep_part_hr = 240 if fhr <= 240 else 360
         assert ep_cache is not None
         if ep_part_hr not in ep_cache:
@@ -531,13 +540,16 @@ def fetch_step_nh_fields(
             ("mslp_hpa", "msl", "sfc", None, "em", step_s),
             ("mslp_spr_hpa", "msl", "sfc", None, "es", step_s),
         ]
+        if fhr >= 12 and fhr % 12 == 0:
+            for pk, _, grib_param, _, _, _ in PROB_T850_ANOM_THRESHOLDS:
+                ep_specs.append((pk, grib_param, "pl", "850", "ep", step_s))
         if fhr >= 24 and fhr % 12 == 0:
             win_s = f"{fhr - 24}-{fhr}"
             for pkey, _, thr in PROB_PRECIP_THRESHOLDS:
                 ep_specs.append((pkey, f"tpg{thr}", "sfc", None, "ep", win_s))
             # Handle 228-252 crossing between 240h-enfo-ep and 360h-enfo-ep cleanly
         for k, param, lt, lvl, rt, st in ep_specs:
-            if k not in needed_nh_keys or k in nh:
+            if k not in step_applicable_keys or k in nh:
                 continue
             matches = [r for r in ep_recs if _matches_rec(r, param, lt, lvl, rt, st)]
             if not matches and ep_part_hr == 240 and fhr > 228:
@@ -663,9 +675,9 @@ def _init_worker(
             "projectors": build_projectors(view_arg, include_prefectures=include_prefectures),
             "logos": MapTemplateCache(),
             "specs": specs,
-            "proj_keys": required_proj_keys_for_specs(specs),
-            "nh_keys": required_nh_keys_for_specs(specs),
-            "clim": ERA5NHClimatology() if any("anom" in s.slug for s in specs) else None,
+            "proj_keys": required_proj_keys_for_specs(specs, cycle=cyc),
+            "nh_keys": required_nh_keys_for_specs(specs, cycle=cyc),
+            "clim": ERA5NHClimatology() if any(s.slug.endswith("_anom_mean") for s in specs) else None,
             "cache_dir": Path(cache_dir_str),
             "out_root": Path(out_root_str),
             "ymd": ymd,
@@ -688,7 +700,15 @@ def _render_single_step(fhr: int) -> dict[str, Any]:
     img_format, img_ext = st["img_format"], st["img_ext"]
     out_root: Path = st["out_root"]
 
-    nh = _load_cached_nh(_cache_npz_path(cache_dir, ymd, cyc, fhr))
+    cpath = _cache_npz_path(cache_dir, ymd, cyc, fhr)
+    if not cpath.exists():
+        return {
+            "fhr": fhr,
+            "valid_utc": valid_dt.strftime("%Y-%m-%dT%H:%MZ"),
+            "rendered": 0,
+            "items": [],
+        }
+    nh = _load_cached_nh(cpath)
     # Compute step increments (`6h`, `24h`, cumulative) from cached cumulative `tp`/`sf`
     if fhr >= 6:
         if "tp_cum_mean_mm" in nh:
@@ -760,6 +780,20 @@ def _render_single_step(fhr: int) -> dict[str, Any]:
                     rel_file = f"{proj.view_name}/{MODEL_SLUG}/{sp.slug}/{thr_slug}/f{fhr:03d}{img_ext}"
                     out_p = out_root / run_id / rel_file
                     sp.renderer(proj, st["logos"], fields, wkey, thr_kmh, thr_ms_lbl, MODEL_SLUG, init_dt, valid_dt, fhr, out_p, img_format=img_format)
+                    rendered_count += 1
+                    step_items.append((proj.view_name, sp.slug, thr_slug, {
+                        "fhr": fhr,
+                        "valid_utc": valid_utc_str,
+                        "path": f"{run_id}/{rel_file}",
+                    }))
+            elif sp.kind == "t850_anom_prob":
+                for pkey, thr_slug, _, polarity, sigma_lbl, tier_lbl in PROB_T850_ANOM_THRESHOLDS:
+                    rel_file = f"{proj.view_name}/{MODEL_SLUG}/{sp.slug}/{thr_slug}/f{fhr:03d}{img_ext}"
+                    out_p = out_root / run_id / rel_file
+                    sp.renderer(
+                        proj, st["logos"], fields, pkey, polarity, sigma_lbl, tier_lbl,
+                        MODEL_SLUG, init_dt, valid_dt, fhr, out_p, img_format=img_format,
+                    )
                     rendered_count += 1
                     step_items.append((proj.view_name, sp.slug, thr_slug, {
                         "fhr": fhr,
@@ -869,11 +903,25 @@ def main() -> None:
 
     only_slugs = {s.strip() for s in args.only_slugs.split(",") if s.strip()} if args.only_slugs else None
     specs = select_specs(MODEL_SLUG, only_slugs)
-    needed_nh_keys = required_nh_keys_for_specs(specs)
+    active_specs = tuple(sp for sp in specs if sp.cycles is None or cyc in sp.cycles)
+    if not active_specs:
+        print(
+            f"[ecmwf_ens] None of the selected slugs apply to cycle {cyc}Z "
+            f"(e.g. t850_anom_prob is published by ECMWF only on 00Z/12Z); exiting cleanly with 0 maps."
+        )
+        return
+    needed_nh_keys = required_nh_keys_for_specs(active_specs, cycle=cyc)
     target_fhrs = _parse_fhrs(args.only_fhrs, cyc, max_fhr=args.max_fhr)
     if not target_fhrs:
         raise ValueError("No forecast hours matched --only-fhrs / --max-fhr / --cycle.")
-    dl_steps = _needed_download_steps(target_fhrs, specs, cyc)
+    render_fhrs = [f for f in target_fhrs if any(sp.applies("europe_zoom", f, cycle=cyc) for sp in active_specs)]
+    if not render_fhrs:
+        print(
+            f"[ecmwf_ens] None of the requested forecast steps {target_fhrs} apply to active slugs "
+            f"for cycle {cyc}Z; exiting cleanly with 0 maps."
+        )
+        return
+    dl_steps = _needed_download_steps(render_fhrs, active_specs, cyc)
 
     run_id = f"{ymd}_{cyc}z"
     init_dt = parse_utc_cycle(ymd, cyc)
@@ -881,7 +929,7 @@ def main() -> None:
     args.cache_dir.mkdir(parents=True, exist_ok=True)
     clean_stale_tmp_files(args.out_dir)
 
-    print(f"[ecmwf_ens] Run {run_id} (max +{CYCLE_MAX_FHR[cyc]}h) | views={args.view} | specs={len(specs)} | steps={len(target_fhrs)}")
+    print(f"[ecmwf_ens] Run {run_id} (max +{CYCLE_MAX_FHR[cyc]}h) | views={args.view} | specs={len(active_specs)} | steps={len(render_fhrs)}")
 
     # Stage 1: Fetch and accumulate NH 0.25 deg grids in ascending step order (streams 51 members safely on low RAM)
     ep_cache: dict[int, tuple[str, list[dict[str, Any]]]] = {}
@@ -895,7 +943,7 @@ def main() -> None:
         # Reclaim tp51 file from (fhr - 24) once consumed on 06Z/18Z cycles
         if cyc in ("06", "18") and fhr >= 48 and fhr % 12 == 0:
             old_tp51 = _tp51_npz_path(args.cache_dir, ymd, cyc, fhr - 24)
-            if old_tp51.exists() and (args.clean_cache or fhr - 24 not in target_fhrs):
+            if old_tp51.exists() and (args.clean_cache or fhr - 24 not in render_fhrs):
                 try:
                     old_tp51.unlink()
                 except OSError:
@@ -903,7 +951,7 @@ def main() -> None:
         print(f"  [fetch] +{fhr:03d}h ready in {time.monotonic() - t0:.1f}s")
 
     # Stage 2: Render PNG/WebP charts cleanly
-    slug_list = [s.slug for s in specs]
+    slug_list = [s.slug for s in active_specs]
     n_workers = max(1, int(args.workers))
     step_records: list[dict[str, Any]] = []
     if n_workers == 1:
@@ -911,7 +959,7 @@ def main() -> None:
             args.view, not args.no_prefectures, slug_list, str(args.cache_dir),
             str(args.out_dir), ymd, cyc, run_id, args.format,
         )
-        for fhr in target_fhrs:
+        for fhr in render_fhrs:
             res = _render_single_step(fhr)
             step_records.append(res)
             print(f"  [render] +{fhr:03d}h -> {res['rendered']} maps")
@@ -924,7 +972,7 @@ def main() -> None:
                 str(args.out_dir), ymd, cyc, run_id, args.format,
             ),
         ) as pool:
-            futs = {pool.submit(_render_single_step, fhr): fhr for fhr in target_fhrs}
+            futs = {pool.submit(_render_single_step, fhr): fhr for fhr in render_fhrs}
             for fut in as_completed(futs):
                 res = fut.result()
                 step_records.append(res)

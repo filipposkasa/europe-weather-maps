@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """
 Unified MapSpec Registry for ECMWF IFS-ENS 51-Member Ensemble Maps.
-Mirrors the exact 19 ensemble parameter families from AIFS-ENS across regional views.
+Mirrors the 19 ensemble parameter families from AIFS-ENS plus IFS-ENS `t850_anom_prob`
+(standardized M-climate anomaly probabilities on 00Z/12Z cycles) across regional views.
 """
 
 from dataclasses import dataclass, field
@@ -19,18 +20,31 @@ class MapSpec:
     min_fhr: int = 0
     step_div: int = 1
     kind: str = "standard"
+    cycles: frozenset[str] | None = None
     renderer: Callable[..., None] = field(repr=False, compare=False, default=lambda *a, **kw: None)
 
     def applies(self, view_name: str, fhr: int, cycle: str | None = None) -> bool:
         del view_name
         if fhr < self.min_fhr or (fhr % self.step_div != 0):
             return False
-        if cycle is not None and not is_valid_fhr_for_cycle(fhr, cycle):
-            return False
+        if cycle is not None:
+            cyc_norm = str(cycle).strip().zfill(2)
+            if not is_valid_fhr_for_cycle(fhr, cyc_norm):
+                return False
+            if self.cycles is not None and cyc_norm not in self.cycles:
+                return False
         return True
 
 
-def _spec(slug: str, nh_keys: set[str], proj_keys: set[str], min_fhr: int = 0, step_div: int = 1, kind: str = "standard") -> MapSpec:
+def _spec(
+    slug: str,
+    nh_keys: set[str],
+    proj_keys: set[str],
+    min_fhr: int = 0,
+    step_div: int = 1,
+    kind: str = "standard",
+    cycles: set[str] | None = None,
+) -> MapSpec:
     return MapSpec(
         slug=slug,
         nh_keys=frozenset(nh_keys),
@@ -38,6 +52,7 @@ def _spec(slug: str, nh_keys: set[str], proj_keys: set[str], min_fhr: int = 0, s
         min_fhr=min_fhr,
         step_div=step_div,
         kind=kind,
+        cycles=frozenset(cycles) if cycles is not None else None,
         renderer=RENDERER_REGISTRY[slug],
     )
 
@@ -69,6 +84,12 @@ IFS_ENS_SPECS: tuple[MapSpec, ...] = (
         {"prob_w10_10_pct", "prob_w10_15_pct", "mslp_hpa"},
         min_fhr=12, step_div=12, kind="wind_prob",
     ),
+    _spec(
+        "t850_anom_prob",
+        {"prob_t850_lt1s_pct", "prob_t850_lt1p5s_pct", "prob_t850_gt1s_pct", "prob_t850_gt1p5s_pct", "t850_c"},
+        {"prob_t850_lt1s_pct", "prob_t850_lt1p5s_pct", "prob_t850_gt1s_pct", "prob_t850_gt1p5s_pct", "t850_c"},
+        min_fhr=12, step_div=12, kind="t850_anom_prob", cycles={"00", "12"},
+    ),
     _spec("z500_anom_mean", {"z500_dam"}, {"z500_anom_dam", "z500_dam"}),
     _spec("t850_anom_mean", {"t850_c"}, {"t850_anom_c", "t850_c"}),
     _spec("t2m_anom_mean", {"t2m_c"}, {"t2m_anom_c", "t2m_c"}),
@@ -89,15 +110,21 @@ def select_specs(model: str, only_slugs: set[str] | None = None) -> tuple[MapSpe
     return tuple(sp for sp in IFS_ENS_SPECS if sp.slug in only_slugs)
 
 
-def required_nh_keys_for_specs(specs: tuple[MapSpec, ...]) -> set[str]:
+def required_nh_keys_for_specs(specs: tuple[MapSpec, ...], cycle: str | None = None) -> set[str]:
+    cyc_norm = str(cycle).strip().zfill(2) if cycle is not None else None
     keys: set[str] = set()
     for sp in specs:
+        if cyc_norm is not None and sp.cycles is not None and cyc_norm not in sp.cycles:
+            continue
         keys.update(sp.nh_keys)
     return keys
 
 
-def required_proj_keys_for_specs(specs: tuple[MapSpec, ...]) -> set[str]:
+def required_proj_keys_for_specs(specs: tuple[MapSpec, ...], cycle: str | None = None) -> set[str]:
+    cyc_norm = str(cycle).strip().zfill(2) if cycle is not None else None
     keys: set[str] = set()
     for sp in specs:
+        if cyc_norm is not None and sp.cycles is not None and cyc_norm not in sp.cycles:
+            continue
         keys.update(sp.proj_keys)
     return keys

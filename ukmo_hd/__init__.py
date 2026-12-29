@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-UKMO Global 10 km HD Visualization Package (`56` Parameters × `4` Views).
+UKMO Global 10 km HD Visualization Package (`57` Parameters × `4` Views).
 """
 
 from .chrome import (
@@ -253,6 +253,7 @@ from .renderers import (
     render_mlcin,
     render_mslp_tend3h,
     render_precip_24h,
+    render_precip_6h_mslp,
     render_precip_mslp,
     render_pva_500,
     render_rh2m,

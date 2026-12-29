@@ -612,6 +612,7 @@ def project_step_fields(
         "z500_spr_dam", "t850_spr_c", "mslp_spr_hpa",
         "prob_ge1_pct", "prob_ge10_pct", "prob_ge25_pct", "prob_ge50_pct",
         "prob_frost_pct", "prob_w10_10_pct", "prob_w10_15_pct",
+        "prob_t850_lt1s_pct", "prob_t850_lt1p5s_pct", "prob_t850_gt1s_pct", "prob_t850_gt1p5s_pct",
     ):
         if key in nh_fields and _want(key):
             arr = proj.reproject(nh_fields[key], order=1, non_negative=True)

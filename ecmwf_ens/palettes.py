@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 Color Ramps, Edge-Aligned Ticks, Model Metadata, and City / Mountain Place Specs
-for the ECMWF IFS-ENS 51-Member Ensemble Gallery (19 Series × 3 Regional Views).
+for the ECMWF IFS-ENS 51-Member Ensemble Gallery (20 Series × 3 Regional Views).
 """
 
 from typing import Any
@@ -45,7 +45,7 @@ IFS_ENS_SLUGS: tuple[str, ...] = (
     "z500_mslp_mean", "t500_mean", "t850_mean", "t2m_mean",
     "precip6h_mean", "precip24h_mean", "accum_precip_mean",
     "snow6h_mean", "snow24h_mean", "accum_snow_mean",
-    "precip24h_prob", "frost_prob", "wind10m_prob",
+    "precip24h_prob", "frost_prob", "wind10m_prob", "t850_anom_prob",
     "z500_spread", "t850_spread", "mslp_spread",
     "z500_anom_mean", "t850_anom_mean", "t2m_anom_mean",
 )
@@ -60,6 +60,13 @@ PROB_PRECIP_THRESHOLDS: tuple[tuple[str, str, int], ...] = (
 PROB_WIND10_THRESHOLDS: tuple[tuple[str, str, int, str], ...] = (
     ("prob_w10_10_pct", "ge10ms", 36, "10 m/s"),
     ("prob_w10_15_pct", "ge15ms", 54, "15 m/s"),
+)
+PROB_T850_ANOM_THRESHOLDS: tuple[tuple[str, str, str, str, str, str], ...] = (
+    # (cache_key, thr_slug, grib_param, polarity, sigma_label, tier_label)
+    ("prob_t850_lt1s_pct", "lt_1s", "ptsa_lt_1stdev", "cold", "< −1σ", "Cold"),
+    ("prob_t850_lt1p5s_pct", "lt_1p5s", "ptsa_lt_1p5stdev", "cold", "< −1.5σ", "Very Cold"),
+    ("prob_t850_gt1s_pct", "gt_1s", "ptsa_gt_1stdev", "warm", "> +1σ", "Warm"),
+    ("prob_t850_gt1p5s_pct", "gt_1p5s", "ptsa_gt_1p5stdev", "warm", "> +1.5σ", "Very Warm"),
 )
 
 MODEL_META: dict[str, dict[str, Any]] = {

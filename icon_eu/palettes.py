@@ -8,12 +8,12 @@ import matplotlib.colors as mcolors
 import numpy as np
 
 # ---------------------------------------------------------------------------
-# All 56 ICON-EU map slugs (55 forecast + static topography)
+# All 57 ICON-EU map slugs (56 forecast + static topography)
 # ---------------------------------------------------------------------------
 ALL_SLUGS: list[str] = [
     "z500_mslp", "z850_mslp", "z925",
     "thick_850_1000", "thick_925_1000",
-    "precip_mslp", "t850", "t925", "t2m", "theta_e850",
+    "precip_mslp", "precip_6h_mslp", "t850", "t925", "t2m", "theta_e850",
     "wind10m", "gust6h_max", "freezing_level", "wet_bulb_zero", "jet300",
     "rh_850_500", "rh850", "rh700", "rh500",
     "wind850", "wind700", "wind500", "wind_850_500", "shear_0_6km",
@@ -116,6 +116,7 @@ PRECIP_COLORS = [
 PRECIP_LEVELS_BY_PERIOD: dict[int, list[float]] = {
     1: [0.1, 0.3, 0.6, 1, 2, 3.5, 5, 8, 12, 18, 25, 35, 50, 75, 110],
     3: [0.1, 0.3, 0.7, 1.5, 3, 5, 8, 12, 18, 25, 35, 50, 70, 95, 130],
+    6: [0.2, 0.5, 1, 2, 4, 7, 10, 15, 20, 30, 40, 55, 75, 100, 140],
 }
 
 WIND10M_LEVELS = [0, 12, 20, 29, 39, 50, 62, 75, 89, 103, 118, 135, 160]

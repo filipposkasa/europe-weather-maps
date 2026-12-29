@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 All Map Renderers (ECMWF IFS-ENS 51-Member Ensemble,
-19 Series Families × 3 Regional Views) for the ECMWF IFS-ENS Synoptic Gallery.
+19 Series Families × 3 Regional Views + 850 hPa T-Anomaly Probabilities (20 Families) for the ECMWF IFS-ENS Synoptic Gallery.
 """
 
 import datetime as dt
@@ -753,6 +753,77 @@ def render_wind10m_prob(
     save_figure_atomic(fig, out_path, img_format=img_format)
 
 
+def render_t850_anom_prob(
+    proj: BaseEuropeProjector,
+    logos: MapTemplateCache,
+    fields: dict[str, np.ndarray],
+    prob_key: str,
+    polarity: str,
+    sigma_label: str,
+    tier_label: str,
+    model: str,
+    init_dt: dt.datetime,
+    valid_dt: dt.datetime,
+    fhr: int,
+    out_path: Path,
+    img_format: str = "png8",
+) -> None:
+    is_gr = proj.view_name == "greece_zoom"
+    t_step = 2 if is_gr else 4
+    is_cold = (polarity == "cold")
+    colors = FROST_PROB_COLORS if is_cold else WIND_PROB_COLORS
+    kind_lbl = "Cold" if is_cold else "Warm"
+    title = f"850 hPa Temp. Anomaly Prob. — {tier_label} ({sigma_label}, %)"
+    detail_subtitle = f"ECMWF IFS M-climate anomaly (masked < 5%) · Contours: Mean T850 ({t_step} °C, bold 0 °C)"
+    fig, ax = _open_step_figure(
+        proj, logos, title, model, "prob",
+        init_dt, valid_dt, fhr, colors, [str(v) for v in PROB24H_LEVELS], "%",
+        detail_subtitle=detail_subtitle,
+        extend="neither",
+    )
+    add_land_sea_base(ax, proj, sea_color="#eef2f5", land_color="#f6f5f1")
+
+    prob_arr = np.clip(fields[prob_key], 0.0, 100.0)
+    prob = np.ma.masked_less(prob_arr, PROB24H_LEVELS[0])
+    cmap = mcolors.ListedColormap(colors)
+    norm = mcolors.BoundaryNorm(PROB24H_LEVELS, cmap.N, clip=True)
+    ax.contourf(proj.xx, proj.yy, prob, levels=PROB24H_LEVELS, cmap=cmap, norm=norm, extend="neither", alpha=0.88, zorder=4)
+
+    t_s = None
+    cs = None
+    cs0 = None
+    if "t850_c" in fields:
+        t_s = proj.smooth_for_contours(fields["t850_c"], smooth_km=20.0 if is_gr else 24.0)
+        t_lvls = [lvl for lvl in range(-32, 36, t_step) if lvl != 0]
+        cs = ax.contour(proj.xx, proj.yy, t_s, levels=t_lvls, colors="#334155", linewidths=0.80, linestyles="solid", alpha=0.78, zorder=10)
+        if float(np.nanmin(t_s)) < 0.0 <= float(np.nanmax(t_s)):
+            cs0 = ax.contour(proj.xx, proj.yy, t_s, levels=[0.0], colors="#0f172a", linewidths=1.65, zorder=10)
+            cs0.set_path_effects([pe.withStroke(linewidth=2.4, foreground="white", alpha=0.65)])
+
+    add_coast_and_borders(ax, proj)
+    draw_summary_badge(ax, proj, f"Max {kind_lbl} ({sigma_label}) Prob: {float(np.nanmax(prob_arr)):.0f}%")
+
+    if t_s is not None:
+        _get_agg_renderer(fig, ax)
+        grad_t = _display_gradient_mag(ax, proj, t_s)
+        if cs0 is not None:
+            _place_clean_clabels(
+                ax, proj, cs0, fmt={0.0: "0°C"} if is_gr else "%d", fontsize=7.2, color="#0f172a", stroke_color="white",
+                inline=False, min_tot_px=55.0, min_sep_px=95.0, same_seg_sep_px=190.0, max_per_seg=2,
+                stroke_lw=2.5, zorder=12, char_count=3, smart_place=True, exact_badges=True,
+            )
+        if cs is not None:
+            _place_clean_clabels(
+                ax, proj, cs, fmt="%d", fontsize=6.8, color="#0f172a", stroke_color="white",
+                inline=False, min_tot_px=65.0, min_sep_px=60.0, same_seg_sep_px=170.0, max_per_seg=2,
+                stroke_lw=2.3, zorder=12, char_count=3,
+                smart_place=True, min_closed_px=115.0, same_level_sep_px=200.0,
+                grad_field=grad_t, contour_step=float(t_step), exact_badges=True,
+            )
+
+    save_figure_atomic(fig, out_path, img_format=img_format)
+
+
 def render_temp_anom(
     proj: BaseEuropeProjector,
     logos: MapTemplateCache,
@@ -997,6 +1068,7 @@ RENDERER_REGISTRY = {
     "precip24h_prob": render_precip24h_prob,
     "frost_prob": render_frost_prob,
     "wind10m_prob": render_wind10m_prob,
+    "t850_anom_prob": render_t850_anom_prob,
     "z500_anom_mean": render_z500_anom,
     "t850_anom_mean": _r_t850_anom,
     "t2m_anom_mean": _r_t2m_anom,

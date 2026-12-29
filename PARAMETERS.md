@@ -1,6 +1,6 @@
 # Parameters
 
-Reference for all 90 map slugs produced across the NOAA, ECMWF, UKMO and DWD scripts.
+Reference for all 92 map slugs produced across the NOAA, ECMWF, UKMO and DWD scripts.
 
 Model shorthand used in the tables below:
 - `aigfs`: NOAA AIGFS 0.25° AI deterministic (0-384 h, 6 h step)
@@ -66,6 +66,7 @@ Snowfall fields are reported as Snowfall Water Equivalent (`SWE`), where `1 mm S
 | :--- | :--- | :--- | :--- |
 | `precip6h_mslp` | `aigfs`, `aifs` | `mm/6h` | 6-hour accumulated total precipitation with MSLP isobars. |
 | `precip_mslp` | `ifs-hd`, `ukmo`, `icon-eu` | `mm` | Short-period precipitation matching model/view cadence with MSLP isobars: `ukmo` (`1 h` 1-48 h, `3 h` 51-96 h, `6 h` 102-120 h on Greece views; `3 h` 3-72 h, `6 h` 78-144 h on Europe/EA), `ifs-hd` (`3 h` 3-120 h, `6 h` 126-360 h), `icon-eu` (`1 h` 1-48 h, `3 h` 51-120 h). |
+| `precip_6h_mslp` | `ifs-hd`, `ukmo`, `icon-eu` | `mm/6h` | Fixed 6-hour accumulated precipitation with MSLP isobars on 6-hourly steps (`+6 h, +12 h, +18 h, ...`; valid at `00/06/12/18Z`, no `1 h`/`3 h` intermediate steps). |
 | `precip24h` | `aigfs`, `aifs` | `mm/24h` | Rolling 24-hour accumulated precipitation. |
 | `precip_24h` | `ifs-hd`, `ukmo`, `icon-eu` | `mm/24h` | Rolling 24-hour accumulated precipitation. |
 | `accum_precip` | `aigfs`, `aifs`, `ifs-hd`, `ukmo`, `icon-eu` | `mm` | Cumulative precipitation from `0 h` to the forecast step. |
@@ -166,3 +167,4 @@ Ensemble probabilities are masked below `5%`.
 | `precip24h_prob` | `aifs-ens`, `ifs-ens` | `%` | Probability of 24 h precipitation `>= 1, 10, 25, 50 mm` (`ge1mm`, `ge10mm`, `ge25mm`, `ge50mm`) with mean MSLP contours. |
 | `frost_prob` | `aifs-ens`, `ifs-ens` | `%` | Probability of `T2m < 0 °C` with dashed mean `0 °C` contour. |
 | `wind10m_prob` | `aifs-ens`, `ifs-ens` | `%` | Probability of 10 m wind `>= 10 m/s` (`36 km/h`, `ge10ms`) and `>= 15 m/s` (`54 km/h`, `ge15ms`) with mean MSLP contours. |
+| `t850_anom_prob` | `ifs-ens` | `%` | Probability of 850 hPa temperature standardized anomaly against ECMWF IFS M-climate (`00Z`/`12Z` only, 12-hourly `+12 h` to `+360 h`): `< -1σ` (`lt_1s`), `< -1.5σ` (`lt_1p5s`), `> +1σ` (`gt_1s`), and `> +1.5σ` (`gt_1p5s`), with ensemble mean T850 contours. |

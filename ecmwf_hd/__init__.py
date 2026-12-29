@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-ECMWF IFS 0.1 deg HD Visualization Package (52 Parameters × 4 Views).
+ECMWF IFS 0.1 deg HD Visualization Package (53 Parameters × 4 Views).
 """
 
 from .chrome import (
@@ -236,6 +236,7 @@ from .renderers import (
     render_mslp_tend3h,
     render_mucape,
     render_precip_24h,
+    render_precip_6h_mslp,
     render_precip_mslp,
     render_pva_500,
     render_rh2m,

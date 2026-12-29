@@ -5,7 +5,7 @@ UKMO Global 10 km gallery generator (`00Z` & `12Z`).
 Source: Met Office Unified Model Global Deterministic 10 km (`gl_det`, AWS S3 `eu-west-2`),
 British Crown copyright, the Met Office (CC BY-SA 4.0).
 
-Views & schedules (all 4 views render 56 maps: 55 forecast parameters + static topography):
+Views & schedules (all 4 views render 57 maps: 56 forecast parameters + static topography):
   1. `europe_zoom` (1600x1450 px, 2 hPa MSLP):
      3h steps 0-72h, 6h steps 78-144h (37 steps)
   2. `euro_atlantic` (1600x1180 px, 5 hPa MSLP, North Polar Stereographic):
@@ -1935,6 +1935,8 @@ def _populate_step_aux_fields(
             assert acc_h is not None
             fields["precip_mm"] = precip_acc.get_window_precip(subgrid, fhr - acc_h, fhr)
             fields["accum_precip_mm"] = precip_acc.get_accum_total(subgrid, fhr)
+            if fhr >= 6 and fhr % 6 == 0:
+                fields["precip_6h_mm"] = precip_acc.get_window_precip(subgrid, fhr - 6, fhr)
             if fhr >= 24:
                 fields["precip_24h_mm"] = precip_acc.get_window_precip(subgrid, fhr - 24, fhr)
         if need_gust and fhr >= 6:
@@ -2339,7 +2341,7 @@ def _write_step_aux_npz(
     eu_sub: dict[str, np.ndarray] | None,
     gr_sub: dict[str, np.ndarray] | None,
 ) -> None:
-    aux_keys = ("precip_mm", "accum_precip_mm", "precip_24h_mm", "gust6h_kmh", "mslp_tend3h_hpa", "dswe_24h_mm")
+    aux_keys = ("precip_mm", "precip_6h_mm", "accum_precip_mm", "precip_24h_mm", "gust6h_kmh", "mslp_tend3h_hpa", "dswe_24h_mm")
     payload: dict[str, np.ndarray] = {}
     for sub_tag, sub_dict in (("ea", ea_sub), ("eu", eu_sub), ("gr", gr_sub)):
         if sub_dict is None:
@@ -2408,7 +2410,7 @@ def process_ukmo_run(
         projectors.clear()
         gc.collect()
 
-    need_precip = any(s in active_slugs for s in ("precip_mslp", "accum_precip", "precip_24h"))
+    need_precip = any(s in active_slugs for s in ("precip_mslp", "precip_6h_mslp", "accum_precip", "precip_24h"))
     need_gust = "gust6h_max" in active_slugs
     need_tend3h = "mslp_tend3h" in active_slugs
     need_dswe24 = "dswe_24h" in active_slugs
@@ -2631,7 +2633,7 @@ def main() -> None:
     )
 
     parser = argparse.ArgumentParser(
-        description="Generate UKMO Global 10km HD gallery (00Z & 12Z runs, 4 views, 56 parameters)."
+        description="Generate UKMO Global 10km HD gallery (00Z & 12Z runs, 4 views, 57 parameters)."
     )
     parser.add_argument("--view", choices=["all", "both", "europe_zoom", "euro_atlantic", "greece_zoom", "north_greece_zoom"], default="all")
     parser.add_argument("--date", type=str, default=None, help="Run date YYYYMMDD (UTC)")
@@ -2680,6 +2682,10 @@ def main() -> None:
         eu_fhrs = eu_base
         ea_fhrs = ea_base
         gr_fhrs = gr_base
+        if only_slugs == ["precip_6h_mslp"]:
+            eu_fhrs = [f for f in eu_fhrs if f >= 6 and f % 6 == 0]
+            ea_fhrs = [f for f in ea_fhrs if f >= 6 and f % 6 == 0]
+            gr_fhrs = [f for f in gr_fhrs if f >= 6 and f % 6 == 0]
 
     if not ea_fhrs and not eu_fhrs and not gr_fhrs:
         raise ValueError("No forecast hours matched the requested --view / --only-fhrs schedule.")

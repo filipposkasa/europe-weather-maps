@@ -5,7 +5,7 @@ DWD ICON-EU (~6.5 km) gallery generator (`00Z`, `06Z`, `12Z`, `18Z`).
 Source: DWD Open Data ICON-EU (`v1/m/icon-eu/p`, CC BY 4.0).
 Horizons across `europe_zoom`, `greece_zoom` and `north_greece_zoom`:
   - `00Z`, `06Z`, `12Z`, `18Z`: 1h steps 0-48h (49 steps) + 3h steps 51-120h (24 steps) = 73 steps
-  - 56 parameters: 55 forecast maps (including lowest-50 hPa `mlcape`/`mlcin`, 2 m screen height,
+  - 57 parameters: 56 forecast maps (including lowest-50 hPa `mlcape`/`mlcin`, 2 m screen height,
     1h/3h interval-mean solar, 6h rolling max from hourly `VMAX_10M`, 10 m-anchored wind shear,
     hydrostatic vertical velocity, surface fog/visibility, `htop_con` and `lpi_con_max`) plus
     static model `topography`.
@@ -1254,6 +1254,13 @@ def _populate_step_aux_fields(
                 prev_tp = _get_prev(prev_h, "tp", "tp_cum_mm", _dl_tp_mm)
                 if prev_tp is not None:
                     fields["precip_mm"] = np.clip(tp_curr - prev_tp, 0.0, None).astype(np.float32)
+        if fhr >= 6 and fhr % 6 == 0:
+            if fhr == 6:
+                fields["precip_6h_mm"] = np.clip(tp_curr, 0.0, None).astype(np.float32)
+            else:
+                prev_tp6 = _get_prev(fhr - 6, "tp", "tp_cum_mm", _dl_tp_mm)
+                if prev_tp6 is not None:
+                    fields["precip_6h_mm"] = np.clip(tp_curr - prev_tp6, 0.0, None).astype(np.float32)
         if fhr >= 24:
             if fhr == 24:
                 fields["precip_24h_mm"] = np.clip(tp_curr, 0.0, None).astype(np.float32)
@@ -1639,7 +1646,7 @@ def _write_step_aux_npz(
     gr_sub: dict[str, np.ndarray] | None,
 ) -> None:
     aux_keys = (
-        "precip_mm", "accum_precip_mm", "precip_24h_mm", "solar_wm2",
+        "precip_mm", "precip_6h_mm", "accum_precip_mm", "precip_24h_mm", "solar_wm2",
         "gust6h_kmh", "mslp_tend3h_hpa", "dswe_24h_mm", "vis_km",
     )
     payload: dict[str, np.ndarray] = {}
@@ -1719,7 +1726,7 @@ def process_icon_eu_run(
         projectors.clear()
         gc.collect()
 
-    need_precip = any(s in active_slugs for s in ("precip_mslp", "accum_precip", "precip_24h", "visibility"))
+    need_precip = any(s in active_slugs for s in ("precip_mslp", "precip_6h_mslp", "accum_precip", "precip_24h", "visibility"))
     need_solar = "solar" in active_slugs
     need_gust6h = "gust6h_max" in active_slugs
     need_tend3h = "mslp_tend3h" in active_slugs
@@ -1924,7 +1931,7 @@ def main() -> None:
     )
 
     parser = argparse.ArgumentParser(
-        description="Generate DWD ICON-EU (~6.5 km) gallery (00Z/06Z/12Z/18Z -> 120h, 3 views, 52 parameters)."
+        description="Generate DWD ICON-EU (~6.5 km) gallery (00Z/06Z/12Z/18Z -> 120h, 3 views, 57 parameters)."
     )
     parser.add_argument("--view", choices=["all", "both", "europe_zoom", "greece_zoom", "north_greece_zoom"], default="all")
     parser.add_argument("--date", type=str, default=None, help="Run date YYYYMMDD (UTC)")
@@ -1984,6 +1991,9 @@ def main() -> None:
         gr_fhrs = only_valid if gr_base else []
     else:
         eu_fhrs, gr_fhrs = eu_base, gr_base
+        if only_slugs == ["precip_6h_mslp"]:
+            eu_fhrs = [f for f in eu_fhrs if f >= 6 and f % 6 == 0]
+            gr_fhrs = [f for f in gr_fhrs if f >= 6 and f % 6 == 0]
 
     if not eu_fhrs and not gr_fhrs:
         raise ValueError("No forecast hours matched the requested --view / --only-fhrs / --cycle schedule.")

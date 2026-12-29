@@ -867,7 +867,7 @@ def project_ukmo_fields(
             proj, sub_fields["cloud_below1000ft_pct"], order=1, non_negative=True, clip_min=0.0, clip_max=100.0,
         )
 
-    for key in ("vis_km", "swe_mm", "solar_wm2", "accum_precip_mm", "precip_24h_mm"):
+    for key in ("vis_km", "swe_mm", "solar_wm2", "accum_precip_mm", "precip_6h_mm", "precip_24h_mm"):
         if _want(key):
             fields[key] = proj.reproject(sub_fields[key], order=1, non_negative=True)
 

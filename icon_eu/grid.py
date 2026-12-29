@@ -970,7 +970,7 @@ def project_icon_fields(
     if _want("lpi_con_max_jkg"):
         fields["lpi_con_max_jkg"] = proj.reproject(sub_fields["lpi_con_max_jkg"], order=1, non_negative=True)
 
-    for key in ("swe_mm", "solar_wm2", "accum_precip_mm", "precip_24h_mm"):
+    for key in ("swe_mm", "solar_wm2", "accum_precip_mm", "precip_6h_mm", "precip_24h_mm"):
         if _want(key):
             fields[key] = proj.reproject(sub_fields[key], order=1, non_negative=True)
 
