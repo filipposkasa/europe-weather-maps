@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 All Map Renderers (ECMWF IFS-ENS 51-Member Ensemble,
-19 Series Families × 3 Regional Views + 850 hPa T-Anomaly Probabilities (20 Families) for the ECMWF IFS-ENS Synoptic Gallery.
+20 Series Families × 3 Regional Views) for the ECMWF IFS-ENS Synoptic Gallery.
 """
 
 import datetime as dt

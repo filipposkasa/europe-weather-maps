@@ -8,7 +8,7 @@ British Crown copyright, the Met Office (CC BY-SA 4.0).
 Views & schedules (all 4 views render 57 maps: 56 forecast parameters + static topography):
   1. `europe_zoom` (1600x1450 px, 2 hPa MSLP):
      3h steps 0-72h, 6h steps 78-144h (37 steps)
-  2. `euro_atlantic` (1600x1180 px, 5 hPa MSLP, North Polar Stereographic):
+  2. `euro_atlantic` (1600x1210 px, 5 hPa MSLP, North Polar Stereographic):
      3h steps 0-72h, 6h steps 78-144h (37 steps)
   3. `greece_zoom` & `north_greece_zoom` (1600x1450 px, 1 hPa MSLP, 1:10m vectors):
      1h steps 0-48h, 3h steps 51-96h, 6h steps 102-120h (69 steps)
